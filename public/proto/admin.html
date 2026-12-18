@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理｜AI 雛形工具站</title>
+<style>
+body{margin:0;background:#f6f4ef;color:#2b2a28;font-family:"Microsoft JhengHei","PingFang TC",sans-serif;font-size:15px;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem}h2{font-size:1.1rem;border-left:5px solid #2f6f6a;padding-left:8px;margin-top:26px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:.88rem}
+th,td{border:1px solid #e3dfd6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1eee7;position:sticky;top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.kpi{display:flex;flex-wrap:wrap;gap:10px}.kpi div{background:#fff;border:1px solid #e3dfd6;border-radius:10px;padding:8px 14px}.kpi b{display:block;font-size:1.3rem;color:#2f6f6a}
+input,select,textarea{font:inherit;font-size:.85rem;width:100%;box-sizing:border-box}
+button{font:inherit;cursor:pointer;background:#2f6f6a;color:#fff;border:0;border-radius:6px;padding:4px 10px}
+.muted{color:#6b6760;font-size:.85rem}.wrapx{overflow-x:auto}
+details pre{white-space:pre-wrap;font-size:.8rem;max-height:300px;overflow:auto;background:#fffdf9}
+</style>
+</head>
+<body><main>
+<h1>AI 雛形工具站｜使用情形與派工單</h1>
+<p id="st" class="muted">登入中⋯（只有老師帳號能看）</p>
+<div class="kpi" id="kpi"></div>
+<h2>學生使用情形</h2>
+<p class="muted">使用時間＝頁面在前景且 2 分鐘內有操作的秒數；卡片次數取自最近 400 筆紀錄以外的累計請看「事件數」。費用為依官方單價估算（美元）。</p>
+<button onclick="csv()">下載 CSV</button>
+<div class="wrapx"><table id="users"></table></div>
+<h2>問題回報</h2>
+<div class="wrapx"><table id="fb"></table></div>
+<h2>派工單</h2>
+<p class="muted">評估要求是否合理與額度後改狀態；完成時填成果網址與製作耗用（token、費用），學生在頁面上會看到「老師說明」與成果。</p>
+<div class="wrapx"><table id="orders"></table></div>
+<h2>最近 400 筆操作紀錄</h2>
+<div class="wrapx"><table id="events"></table></div>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CARD={c1:"諮詢",c3:"構想",c2:"精緻化",c5:"模擬",c4:"展示",consult:"諮詢對話",anatomy:"分解圖需求",video:"影片需求",page:"頁面"};
+const G="https://www.gstatic.com/firebasejs/10.12.2";
+const { initializeApp } = await import(G+"/firebase-app.js");
+const { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } = await import(G+"/firebase-auth.js");
+const auth=getAuth(initializeApp(await (await fetch("/__/firebase/init.json")).json()));
+let token, DATA;
+async function api(body){ const r=await fetch("/api/creatproto-core",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)}); const d=await r.json(); if(!r.ok) throw new Error(d.error); return d; }
+onAuthStateChanged(auth, async u=>{ if(!u){ $("st").innerHTML='<button id="lg">用老師帳號登入</button>'; $("lg").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()); return; }
+  token=await u.getIdToken(); load(); });
+async function load(){ try{ DATA=await api({action:"adminOverview"}); $("st").textContent="更新時間 "+new Date().toLocaleString("zh-TW"); draw(); }catch(e){ $("st").textContent=e.message; } }
+const min=s=>Math.round((s||0)/60), usd=x=>(+x||0).toFixed(3);
+function draw(){ const t=DATA.total, us=DATA.users.sort((a,b)=>(b.activeSec||0)-(a.activeSec||0));
+  const perCard={}; DATA.events.forEach(e=>{ const k=e.uid; perCard[k]=perCard[k]||{}; if(e.act==="open"||e.act==="prompt"||e.act==="chat") perCard[k][e.card]=(perCard[k][e.card]||0)+1; });
+  const prod=DATA.orders.reduce((a,o)=>({tok:a.tok+(o.prodTokens||0),usd:a.usd+(o.prodCostUSD||0)}),{tok:0,usd:0});
+  $("kpi").innerHTML=`<div>問題回報（未處理）<b>${(DATA.feedback||[]).filter(f=>f.status==="未處理").length}</b></div><div>登入人數<b>${us.length}</b></div><div>生圖（全班上限 2000）<b>${t.images||0}</b></div><div>文字 AI 次數<b>${t.textCalls||0}</b></div><div>站內 AI token<b>${((t.tokensIn||0)+(t.tokensOut||0)).toLocaleString()}</b></div><div>站內 AI 估計費用<b>$${usd(t.costUSD)}</b></div><div>派工單<b>${DATA.orders.length}</b></div><div>派工製作 token／費用<b>${prod.tok.toLocaleString()}／$${usd(prod.usd)}</b></div>`;
+  $("users").innerHTML=`<tr><th>姓名</th><th>帳號</th><th>首次</th><th>最近</th><th>使用分鐘</th><th>事件數</th><th>文字 AI</th><th>生圖</th><th>token</th><th>費用</th><th>近期卡片使用</th></tr>`+us.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${(x.createdAt||"").slice(5,16).replace("T"," ")}</td><td>${(x.lastSeen||"").slice(5,16).replace("T"," ")}</td><td class="n">${min(x.activeSec)}</td><td class="n">${x.events||0}</td><td class="n">${x.textCalls||0}</td><td class="n">${x.images||0}</td><td class="n">${((x.tokensIn||0)+(x.tokensOut||0)).toLocaleString()}</td><td class="n">${usd(x.costUSD)}</td><td>${Object.entries(perCard[x.uid]||{}).map(([k,v])=>`${CARD[k]||k} ${v}`).join("、")}</td></tr>`).join("");
+  $("orders").innerHTML=`<tr><th>單號</th><th>學生</th><th>類型／名稱</th><th>需求</th><th>狀態</th><th>老師說明</th><th>成果網址</th><th>製作 token</th><th>費用 USD</th><th></th></tr>`+DATA.orders.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).map(o=>`<tr data-c="${o.code}"><td>${o.code}<br><span class="muted">${(o.createdAt||"").slice(5,16).replace("T"," ")}</span></td><td>${esc(o.name)}<br><span class="muted">${esc(o.email)}</span></td><td>${o.kind==="video"?"解說影片":"分解圖"}<br>${esc(o.title)}</td><td><details><summary>需求</summary><pre>${esc(o.spec)}</pre></details><details><summary>對話</summary><pre>${esc(o.transcript)}</pre></details></td><td><select name="status">${["待老師評估","已接受、製作中","需要補充","不接受","已完成"].map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></td><td><textarea name="teacherNote" rows="3">${esc(o.teacherNote)}</textarea></td><td><input name="resultUrl" value="${esc(o.resultUrl)}"></td><td><input name="prodTokens" type="number" value="${o.prodTokens||0}"></td><td><input name="prodCostUSD" type="number" step="0.01" value="${o.prodCostUSD||0}"></td><td><button>儲存</button></td></tr><tr data-r="${o.code}"><td colspan="10" style="background:${o.needTeacher?"#fff4e0":"#fafaf7"}">${o.needTeacher?'<b style="color:#b25c00">● 學生有新回覆</b> ':''}<b>來回對話（${(o.thread||[]).length}）</b>${(o.thread||[]).map(m=>`<div style="margin:4px 0;padding:4px 8px;border-radius:6px;background:${m.from==="teacher"?"#e6f1ef":"#fff"};border:1px solid #e3dfd6"><span class="muted">${m.from==="teacher"?"老師":"學生"}｜${(m.at?new Date(m.at).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}):"")}</span><br>${esc(m.text).replace(/\n/g,"<br>")}</div>`).join("")}<textarea rows="2" placeholder="回覆學生（會存進紀錄並寄 Email 給 ${esc(o.email)}；狀態用上面那格的選擇）"></textarea><button data-reply>回覆並寄信</button></td></tr>`).join("");
+  $("orders").querySelectorAll("button[data-reply]").forEach(b=>b.onclick=async()=>{ const tr=b.closest("tr"), code=tr.dataset.r, ta=tr.querySelector("textarea"), text=ta.value.trim(); if(!text){ alert("請先寫回覆內容"); return; }
+    const st=$("orders").querySelector(`tr[data-c="${code}"] select[name=status]`).value; if(!confirm("寄出回覆給學生？")) return; b.disabled=true;
+    try{ const d=await api({action:"adminReply",code,text,status:st}); alert(d.mailed?"已存檔並寄出 Email":"已存檔，但 Email 沒寄成功（學生仍可在網站看到）"); load(); }catch(e){ alert(e.message); b.disabled=false; } });
+  $("orders").querySelectorAll("tr[data-c] button").forEach(b=>b.onclick=async()=>{ const tr=b.closest("tr"), body={action:"adminOrder",code:tr.dataset.c}; tr.querySelectorAll("[name]").forEach(i=>body[i.name]=i.value); b.disabled=true; try{ await api(body); b.textContent="已存"; }catch(e){ alert(e.message); } b.disabled=false; });
+  $("fb").innerHTML=`<tr><th>時間</th><th>學生</th><th>類型</th><th>在哪裡</th><th>摘要</th><th>截圖／對話</th><th>狀態</th></tr>`+(DATA.feedback||[]).map(f=>`<tr data-f="${f.id}"><td>${(f.createdAt||"").slice(5,16).replace("T"," ")}</td><td>${esc(f.name)}<br><span class="muted">${esc(f.email)}</span></td><td>${esc(f.type)}</td><td>${esc(f.where)}</td><td style="white-space:pre-wrap">${esc(f.summary)}</td><td>${Array.from({length:f.nImg||0},(_,i)=>`<button data-img="${f.id}_${i}">截圖${i+1}</button> `).join("")}<details><summary>對話</summary><pre>${esc(f.chat)}</pre></details><div class="imgs"></div></td><td><select>${["未處理","處理中","已修正","不處理"].map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("");
+  $("fb").querySelectorAll("[data-img]").forEach(b=>b.onclick=async()=>{ b.disabled=true; const d=await api({action:"adminImg",id:b.dataset.img}); if(d.b64){ const im=document.createElement("img"); im.src="data:image/jpeg;base64,"+d.b64; im.style.cssText="max-width:420px;display:block;margin-top:6px;border:1px solid #ccc"; b.closest("td").querySelector(".imgs").appendChild(im); } });
+  $("fb").querySelectorAll("tr[data-f] select").forEach(s=>s.onchange=async()=>{ try{ await api({action:"adminFeedback",id:s.closest("tr").dataset.f,status:s.value}); }catch(e){ alert(e.message); } });
+  $("events").innerHTML=`<tr><th>時間</th><th>姓名</th><th>卡片</th><th>動作</th><th>內容</th></tr>`+DATA.events.map(e=>`<tr><td>${new Date(e.ts).toLocaleString("zh-TW")}</td><td>${esc(e.name||e.email)}</td><td>${CARD[e.card]||esc(e.card)}</td><td>${esc(e.act)}</td><td>${esc(e.detail)}</td></tr>`).join(""); }
+window.csv=()=>{ const rows=[["姓名","帳號","首次","最近","使用分鐘","事件數","文字AI","生圖","token","費用USD"],...DATA.users.map(x=>[x.name,x.email,x.createdAt,x.lastSeen,min(x.activeSec),x.events||0,x.textCalls||0,x.images||0,(x.tokensIn||0)+(x.tokensOut||0),usd(x.costUSD)])];
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+rows.map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"})); a.download="AI雛形工具站_使用情形_"+new Date().toISOString().slice(0,10)+".csv"; a.click(); };
+</script>
+</body></html>

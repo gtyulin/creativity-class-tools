@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 預設全部不開放。AI 雛形工具站（proto）的資料都由後端函式用管理權限讀寫，不需要另外開規則。
+
+    // 原型分享卡片網站（gallery）：名單上的帳號才能讀；上課狀態只有老師能改；回饋只能寫自己的
+    function cgEmail() { return request.auth != null && request.auth.token.email_verified == true ? request.auth.token.email.lower() : ''; }
+    // ↓ 換成你的老師、助教帳號（小寫），要跟 public/gallery/config.js 的 ADMINS 一致
+    function cgTeacher() { return cgEmail() in ['teacher@example.edu.tw', 'ta@example.edu.tw']; }
+    function cgMember() { return cgEmail() != '' && exists(/databases/$(database)/documents/cg_who/$(cgEmail())); }
+    function cgSid() { return get(/databases/$(database)/documents/cg_who/$(cgEmail())).data.sid; }
+    match /cg_who/{email} {
+      allow get: if cgTeacher() || (cgEmail() != '' && email == cgEmail());
+      allow list, write: if false;
+    }
+    match /cg_meta/{doc} {
+      allow read: if cgTeacher() || cgMember();
+      allow write: if false;
+    }
+    match /cg_cards/{sid} {
+      allow get: if cgTeacher() || (cgMember() && (resource.data.public == true || sid == cgSid()));
+      allow list: if cgTeacher();
+      allow write: if false;
+    }
+    match /cg_state/{doc} {
+      allow read: if cgTeacher() || cgMember();
+      allow write: if cgTeacher();
+    }
+    match /cg_fb/{id} {
+      allow get: if cgTeacher() || (cgMember() && resource.data.from == cgSid());
+      allow list: if cgTeacher();
+      allow create, update: if cgMember()
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'sec', 'seg', 'a1', 'a2', 'ts'])
+                    && request.resource.data.from == cgSid()
+                    && id == request.resource.data.from + '__' + request.resource.data.to
+                    && request.resource.data.to is string && request.resource.data.to.size() <= 20
+                    && request.resource.data.a1 is string && request.resource.data.a1.size() <= 2000
+                    && request.resource.data.a2 is string && request.resource.data.a2.size() <= 2000
+                    && request.resource.data.sec is int && request.resource.data.seg is int
+                    && request.resource.data.ts is int;
+      allow delete: if false;
+    }
+  }
+}

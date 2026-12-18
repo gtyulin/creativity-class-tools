@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原型分享</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top" id="hdr" style="display:none"><span class="st" id="stName"></span><span class="timer" id="timer"></span><span class="who" id="who"></span><div class="turn" id="turn"></div></header>
+<div class="bcast" id="bcast"></div>
+<main id="main"><div class="gate"><div class="box"><h3 style="margin-top:0" id="courseName">原型分享</h3>
+<p id="gmsg">請用<b id="hint1">學校的 Google 帳號</b>登入。</p>
+<button class="btn" id="loginBtn">用 Google 帳號登入</button>
+<p class="muted">登入後，畫面會跟著老師的進度自動切換：告訴你現在是攤主還是聆聽者、要去哪一組、聽誰報告。</p></div></div></main>
+<script type="module">
+import { boot, fb, getD, ref, plan, itinerary, stageName, timeLeft, turnFor, mmss, esc, bigCard, wireCard, tag, ADMINS, STAGES } from "./common.js";
+import { COURSE, LOGIN_HINT } from "./config.js";
+const $ = id => document.getElementById(id);
+document.title = COURSE; $("courseName").textContent = COURSE; $("hint1").textContent = LOGIN_HINT;
+const asSid = new URLSearchParams(location.search).get("as");
+let me = null, roster = [], st = null, key = "", preview = false, mySid = null;
+const cards = {};
+async function card(sid) {
+  if (sid in cards) return cards[sid];
+  try { cards[sid] = await getD("cg_cards/" + sid); } catch (e) { cards[sid] = { hidden: true, hasCard: true }; }
+  return cards[sid];
+}
+$("loginBtn").onclick = () => { $("loginBtn").disabled = true; fb.login().catch(e => { $("loginBtn").disabled = false; $("gmsg").textContent = "登入沒有完成：" + (e.code || e.message); }); };
+
+boot(async u => {
+  if (!u) { $("loginBtn").disabled = false; return; }
+  const email = (u.email || "").toLowerCase();
+  $("gmsg").textContent = "登入中⋯"; $("loginBtn").style.display = "none";
+  try {
+    if (ADMINS.includes(email)) {
+      if (!asSid) { $("main").innerHTML = `<div class="guide"><h2>老師／助教好</h2><p>請到 <a href="admin.html">管理頁</a>；要看某位學生的畫面，在管理頁「學生畫面預覽」選人。</p></div>`; return; }
+      preview = true; mySid = asSid;
+    } else {
+      const w = await getD("cg_who/" + email);
+      if (!w) throw { code: "notin" };
+      mySid = w.sid;
+    }
+    const r = await getD("cg_meta/roster"); roster = r.people;
+    me = roster.find(p => p.sid === mySid);
+    if (!me) throw { code: "notin" };
+  } catch (e) {
+    $("main").innerHTML = `<div class="gate"><div class="box"><h3>找不到你的名單資料</h3><p>你登入的帳號是「${esc(u.email)}」。請改用<b>${esc(LOGIN_HINT)}</b>登入；還是不行請找老師或助教。</p><button class="btn" id="lo">登出換帳號</button></div></div>`;
+    $("lo").onclick = fb.logout; return;
+  }
+  $("hdr").style.display = "";
+  $("who").innerHTML = `${preview ? "【老師預覽】" : ""}${esc(me.name)}｜${esc(me.group)}｜第${me.sec === 1 ? "一" : "二"}節 ${me.num} 號`;
+  const b = document.createElement("button"); b.textContent = "登出"; b.onclick = fb.logout; $("who").append(b);
+  fb.F.onSnapshot(ref("cg_state/live"), s => { st = s.data() || { sec: 0, seg: 0 }; render(); }, e => { $("main").innerHTML = `<p>連線中斷，請重新整理。(${esc(e.code)})</p>`; });
+  setInterval(tick, 500);
+});
+
+function tick() {
+  if (!st) return;
+  const ms = timeLeft(st), on = st.sec === 1 || st.sec === 2;
+  $("timer").style.display = on ? "" : "none";
+  $("timer").textContent = mmss(ms); $("timer").classList.toggle("low", ms < 60000);
+  paintTurn();
+}
+// 上方的輪換提示：現在輪到誰、剩多久、接下來是誰（不自動切換卡片，避免打字被打斷）
+function paintTurn() {
+  const P = plan(me, roster, st.sec, st.seg), T = P && P.presenters ? turnFor(st, P.presenters) : null, box = $("turn");
+  box.style.display = T ? "" : "none";
+  const cur = T && T.p ? T.p.sid : "";
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("cur", b.dataset.sid === cur));
+  if (!T) return;
+  const mine = p => p && p.sid === me.sid;
+  const txt = (x, now) => x.k === "rep" ? (mine(x.p) ? "🎤 輪到你報告" : `第 ${x.p.num} 位 ${x.p.name} 報告`)
+    : x.k === "fb" ? (mine(x.p) ? "聽大家給你的回饋" : now && P.kind === "listener" ? `給 ${x.p.name} 回饋（說完也寫在他的卡片下面）` : `給 ${x.p.name} 回饋`)
+    : x.k === "free" ? "自由討論、補寫回饋"
+    : x.k === "write" ? (P.kind === "listener" ? "撰寫回饋，記得按送出" : "聽眾撰寫回饋") : "時間到，請看老師指示";
+  const nextT = T.next ? "接下來：" + txt(T.next, false) : "";
+  const h = `<div class="t1"><span>${T.k === "over" ? "" : "現在："}${esc(txt(T, true))}</span>${T.k === "over" ? "" : `<b>剩 ${mmss(T.left)}</b>`}${st.running || T.k === "over" ? "" : "<i>暫停中</i>"}</div>${nextT ? `<div class="t2">${esc(nextT)}</div>` : ""}`;
+  box.className = "turn " + T.k + (mine(T.p) ? " mine" : "");
+  if (box.innerHTML !== h) box.innerHTML = h;
+}
+function render() {
+  $("stName").textContent = stageName(st.sec, st.seg);
+  const fresh = st.msg && Date.now() - (st.msgAt || 0) < 30 * 60000;
+  $("bcast").style.display = fresh ? "block" : "none"; $("bcast").textContent = "📢 " + (st.msg || "");
+  tick();
+  const k = st.sec + "-" + st.seg;
+  if (k === key) return;
+  key = k; draw();
+}
+
+function itTable() {
+  const rows = itinerary(me, roster).map(x => `<tr class="${x.s === st.sec && x.g === st.seg ? "now" : ""}"><td>${stageName(x.s, x.g)}</td><td>${esc(x.text)}</td></tr>`).join("");
+  return `<h3>你今天的行程</h3><table class="it">${rows}</table>`;
+}
+
+async function draw() {
+  const P = plan(me, roster, st.sec, st.seg), M = $("main");
+  if (P.kind === "wait") {
+    M.innerHTML = `<div class="guide"><h2>${esc(me.name)}，你好</h2><p>你是 <b>${esc(me.group)}</b>，<b>第${me.sec === 1 ? "一" : "二"}節的 ${me.num} 號攤主</b>。老師開始後，這個畫面會自動切換，不用重新整理。</p></div>${itTable()}`;
+    return;
+  }
+  if (P.kind === "end") { M.innerHTML = `<div class="guide"><h2>分享結束，辛苦了！</h2><p>你給的回饋老師都收到了。課後老師會整理大家給你的回饋。</p></div>${itTable()}`; return; }
+  if (P.kind === "presenter") {
+    const from = [...new Set(P.visitors.map(v => v.group))].join("、");
+    M.innerHTML = `<div class="guide"><h2>你是攤主：請留在 ${esc(P.group)} 的位置</h2>
+      <p>打開下面你的卡片給聽眾看，${st.tl ? `每位報告 ${st.tl.r} 分鐘、回饋 ${st.tl.f} 分鐘，輪到你時畫面最上方會提示。` : "報告約 3 分鐘，再聽每位聽眾約 1 分鐘的回饋。"}${st.seg === 2 ? `這段會有其他組的同學來聽你（來自 ${esc(from || "—")}）。` : "這段是組內分享。"}</p>
+      <p class="muted">這段的聽眾：${P.visitors.map(v => esc(v.name) + "（" + esc(v.group) + "）").join("、") || "—"}</p></div><div id="cardBox">載入中⋯</div>${itTable()}`;
+    const c = await card(me.sid);
+    $("cardBox").innerHTML = bigCard(c, me); wireCard($("cardBox"));
+    return;
+  }
+  // 聆聽者
+  const head = P.moved
+    ? `<div class="guide move"><h2>請帶著平板，移動到</h2><div class="big">${esc(P.group)}</div><p>你要聽的攤主（依報告順序）：<b>${P.presenters.map(p => p.num + ". " + esc(p.name)).join("　") || "這組這節沒有攤主，請找老師"}</b></p></div>`
+    : `<div class="guide"><h2>你是聆聽者：留在自己組 ${esc(P.group)}</h2><p>依序聽組內攤主報告：<b>${P.presenters.map(p => p.num + ". " + esc(p.name)).join("　")}</b>。每聽完一位，在他的卡片下面寫回饋。</p></div>`;
+  M.innerHTML = head + `<div class="tabs" id="tabs"></div><div id="pane"></div>` + itTable();
+  let cur = 0;
+  const tabs = () => { $("tabs").innerHTML = P.presenters.map((p, i) => `<button class="${i === cur ? "on" : ""}" data-i="${i}" data-sid="${p.sid}">${p.num}. ${esc(p.name)} <span class="ok" id="ok_${p.sid}"></span></button>`).join("");
+    $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { cur = +b.dataset.i; tabs(); pane(); });
+    P.presenters.forEach(p => { if (localStorage.getItem("cgsent_" + mySid + "_" + p.sid)) { const o = $("ok_" + p.sid); if (o) o.textContent = "✓"; } }); };
+  const pane = async () => {
+    const p = P.presenters[cur]; if (!p) { $("pane").innerHTML = ""; return; }
+    $("pane").innerHTML = "載入中⋯";
+    const c = await card(p.sid);
+    $("pane").innerHTML = bigCard(c, p) + fbForm(p, c);
+    wireCard($("pane")); wireForm(p);
+  };
+  tabs(); pane();
+}
+
+function fbForm(p, c) {
+  const ask = c && c.hasCard && !c.hidden && c.ask ? `（他想聽：${esc(c.ask)}）` : "";
+  return `<div class="fbk"><h3>✍️ 給 ${esc(p.name)} 的回饋</h3>
+    <label>1. 針對他想要的回饋，你的具體建議 <span class="hint">${ask}</span></label><textarea id="a1" maxlength="2000" placeholder="可以用平板鍵盤上的麥克風（語音輸入）直接講"></textarea>
+    <label>2. 你最欣賞的一點，或其他想法（選填）</label><textarea id="a2" maxlength="2000"></textarea>
+    <div class="row"><button class="btn" id="send">${preview ? "（預覽模式不送出）" : "送出回饋"}</button><span id="sv"></span></div>
+    <p class="muted">送出後還可以修改再送。回饋只有老師看得到，課後老師整理後再給攤主。</p></div>`;
+}
+async function wireForm(p) {
+  const id = mySid + "__" + p.sid, dk = "cgdraft_" + id;
+  const a1 = $("a1"), a2 = $("a2"), sv = $("sv");
+  let prev = null;
+  if (!preview) { try { prev = await getD("cg_fb/" + id); } catch (e) { } }
+  const d = JSON.parse(localStorage.getItem(dk) || "null");
+  a1.value = (d && d.a1) ?? (prev && prev.a1) ?? ""; a2.value = (d && d.a2) ?? (prev && prev.a2) ?? "";
+  if (prev) sv.innerHTML = `<span class="saved">已送出 ✓</span>（可修改後再送）`;
+  const keep = () => localStorage.setItem(dk, JSON.stringify({ a1: a1.value, a2: a2.value }));
+  a1.oninput = a2.oninput = () => { keep(); sv.textContent = "（有修改，記得送出）"; };
+  $("send").onclick = async () => {
+    if (preview) return;
+    if (!a1.value.trim() && !a2.value.trim()) { sv.textContent = "請先寫一點回饋"; return; }
+    $("send").disabled = true; sv.textContent = "送出中⋯";
+    try {
+      await fb.F.setDoc(ref("cg_fb/" + id), { from: mySid, to: p.sid, sec: st.sec, seg: st.seg, a1: a1.value.trim(), a2: a2.value.trim(), ts: Date.now() });
+      localStorage.removeItem(dk); localStorage.setItem("cgsent_" + id, "1");
+      sv.innerHTML = `<span class="saved">已送出 ✓</span>`; const o = $("ok_" + p.sid); if (o) o.textContent = "✓";
+    } catch (e) { sv.textContent = "送出失敗，請再按一次（" + (e.code || e.message) + "）"; }
+    $("send").disabled = false;
+  };
+}
+</script>
+</body></html>

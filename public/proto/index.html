@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 雛形工具站</title>
+<script src="config.js"></script>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#2b2a28;--muted:#6b6760;--line:#e3dfd6;--accent:#2f6f6a;--accent-soft:#e4f0ee;--warn:#9a5b13;--warn-soft:#fbf0e1;--good:#3d6b2f;--good-soft:#e9f3e3;--blue:#2f557f;--blue-soft:#e6eef7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif;line-height:1.7;font-size:16px}
+header{background:var(--accent);color:#fff;padding:26px 18px 20px}
+.wrap{max-width:980px;margin:0 auto}
+header .wrap{position:relative}
+#qrBox{position:absolute;right:0;top:-10px;background:#fff;color:#333;padding:6px 6px 3px;border-radius:10px;text-align:center;font-size:.72rem;line-height:1.3}
+#qrBox img{display:block;width:140px;height:140px}
+@media (max-width:600px){header .wrap{padding-right:88px;min-height:0}#qrBox img{width:70px;height:70px}#qrBox div{display:none}}
+header h1{margin:0 0 4px;font-size:1.5rem}
+header p{margin:0;opacity:.92}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h2{font-size:1.2rem;margin:26px 0 8px;padding-left:10px;border-left:5px solid var(--accent)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:.95rem;margin:10px 0 3px}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #cfc9bd;border-radius:8px;background:#fffdf9}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:.92rem;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff}
+.btn{font:inherit;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;background:var(--accent);color:#fff;font-weight:700;margin:6px 6px 0 0}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.api{background:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;text-align:left;font:inherit}
+.tile b{display:block;font-size:1.02rem;color:var(--accent)}
+.tile span{font-size:.86rem;color:var(--muted)}
+.tile .num{display:table;color:#fff;font-size:.95rem;font-weight:700;padding:2px 10px;margin:0 0 6px 0;border-radius:8px}
+.tile.on{border-color:var(--accent);background:var(--accent-soft)}
+.num{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:1px 8px;font-size:.9rem;font-weight:700;margin-right:6px}
+.panel{display:none}.panel.on{display:block}
+.out{margin-top:12px}
+.out h4{margin:12px 0 3px;color:var(--accent);font-size:.98rem}
+.out ul,.out ol{margin:2px 0;padding-left:1.3em}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:.92rem}
+.good{background:var(--good-soft);border-left:4px solid var(--good);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:.92rem}
+.apibox{background:var(--blue-soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.93rem}
+.prompt{min-height:180px;font-size:15px;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:6px 0}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:#f1eee7}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:.78rem;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle}
+.b-prin{background:#efe6f7;color:#5b3a7f}.b-data{background:var(--good-soft);color:var(--good)}.b-model{background:var(--warn-soft);color:var(--warn)}.b-hyp{background:#f7e6e6;color:#8a3030}
+details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.scamper-q{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.muted{color:var(--muted);font-size:.9rem}
+a{color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px}
+#gate{position:fixed;inset:0;background:rgba(246,244,239,.98);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .box{max-width:420px;width:100%}
+#who{font-size:.85rem;opacity:.95;margin-top:6px}#who button{font:inherit;font-size:.8rem;margin-left:6px;border:1px solid #fff;background:transparent;color:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}
+.chat{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fffdf9;margin-top:10px}
+.chat .log{max-height:420px;overflow-y:auto}
+.msg{padding:8px 11px;border-radius:12px;margin:6px 0;white-space:pre-wrap;font-size:.95rem}
+.msg.ai{background:var(--accent-soft)}.msg.me{background:#f1eee7;margin-left:15%}
+.idea{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:#fff}
+.idea b{color:var(--accent)}
+.genimg{max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 16px;border-radius:999px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>AI 雛形工具站</h1>
+<p>你正在解決什麼問題？選一張卡，把它做成下週能分享的雛形。</p>
+<div id="who"></div>
+</div></header>
+<div id="gate"><div class="box"><h3 style="margin-top:0" id="gateTitle">AI 雛形工具站</h3><p id="gateMsg">請用<b>學校的 Google 帳號</b>登入。</p><button class="btn" id="loginBtn">用 Google 帳號登入</button><div id="nameForm" style="display:none"><label>你的姓名</label><input type="text" id="nameIn" maxlength="30" placeholder="請填真實姓名"><button class="btn" id="nameBtn">開始使用</button></div><p class="muted">登入後，網站會記錄你使用了哪些卡片與功能、使用多久，作為老師了解大家使用情形的參考。你在各卡填的內容存在<b>這台裝置的瀏覽器</b>，關掉或登出後再用同一台、同一個瀏覽器登入就會回來；換電腦或換瀏覽器看不到，重要內容請另外複製保存。站內 AI 的對話不保存；派工單（含釐清對話）會保存在課程後台。</p></div></div>
+<main>
+
+<div class="box">
+<b>下週第一次分享，請帶三樣東西：</b>
+<ol style="margin:4px 0 0">
+<li><b>一個同學看得懂或試得了的雛形</b>（產品的標註剖面、服務的三步流程、方案的決策卡⋯⋯）</li>
+<li><b>一項支持設計的依據</b>（一次觀察、一個可回查的原始來源、一次標明條件的比較）</li>
+<li><b>一個想請同學回饋的問題</b>（例如「你看得出水會從哪裡進鞋嗎？」）</li>
+</ol>
+<div class="apibox" id="apiStatus"></div>
+<div class="muted" style="margin-top:6px">用起來有問題、看不懂，或有建議？按右下角「<a href="help.html" target="_blank" rel="noopener">問題回報</a>」，可以附截圖告訴老師。</div>
+</div>
+
+<h2>先寫下你的題目（五張卡共用）</h2>
+<div class="box">
+<label>我的問題或構想</label>
+<textarea id="s_topic" placeholder="例：雨天通勤時鞋子進水，腳濕一整天"></textarea>
+<label>使用者是誰、在什麼情境 <small>（誰、何時、在哪裡）</small></label>
+<textarea id="s_user" placeholder="例：走路或騎車通勤的大學生，下雨天踩過積水到教室"></textarea>
+<div class="row">
+<div><label>目前進度</label><div class="chips" data-group="s_stage">
+<button class="chip" data-v="還在找問題">還在找問題</button><button class="chip" data-v="有點子了">有點子了</button><button class="chip" data-v="開始做原型">開始做原型</button></div></div>
+<div><label>大概想產出什麼</label><div class="chips" data-group="s_type">
+<button class="chip" data-v="產品">實體產品（物品、機器、設備）</button><button class="chip" data-v="方案">服務或制度方案（計畫、流程、規則）</button><button class="chip" data-v="還不確定">還不確定</button></div></div>
+</div>
+<label>手邊有什麼 <small>（草圖、現有原型、訪談、材料、資料網址⋯⋯）</small></label>
+<textarea id="s_res" placeholder="例：一張手繪草圖、兩雙舊鞋、一篇材料測試文獻"></textarea>
+<button class="btn ghost" id="loadEx">載入「雨天通勤鞋」範例</button>
+<button class="btn ghost" id="clearAll">清除輸入</button>
+<div class="muted">輸入會自動存在這台裝置的瀏覽器（依帳號分開），下次用同一台、同一個瀏覽器登入就會回來；換裝置看不到，重要內容請另外複製保存。</div>
+</div>
+
+<h2>選一張卡</h2>
+<div class="muted" style="margin-bottom:6px">建議從 1 開始：諮詢會告訴你後面該走哪幾張卡。卡片可以來回跳：點子卡住時回卡 1 再查問題；精緻化時冒出新點子，就回卡 2。</div>
+<div class="cards" id="tiles">
+<button class="tile" data-card="c1"><b><span class="num">卡片 1</span>諮詢與探索：釐清問題</b><span>AI 追問你 1～3 題，再用 Deep Research 了解問題</span></button>
+<button class="tile" data-card="c3"><b><span class="num">卡片 2</span>構想生成</b><span>產品用 SCAMPER／加減代排，方案用 TRIZ</span></button>
+<button class="tile" data-card="c2"><b><span class="num">卡片 3</span>精緻化：計畫、規格與資料</b><span>Deep Research 統整點子、找依據，寫出具體計畫</span></button>
+<button class="tile" data-card="c5"><b><span class="num">卡片 4</span>模擬測試與視覺化</b><span>試試看功能或方案有沒有效（試作版）</span></button>
+<button class="tile" data-card="c4"><b><span class="num">卡片 5</span>展示：生圖、3D、解說影片</b><span>外觀剖面圖、分解圖、可旋轉模型、3 分鐘影片</span></button>
+</div>
+
+<!-- 卡一 -->
+<section class="panel box" id="c1" style="margin-top:14px">
+<h3><span class="num">卡片 1</span>諮詢與探索：釐清問題與方向</h3>
+<div class="muted">先在上面寫好題目、使用者情境，並選「大概想產出什麼」。再補兩格：</div>
+<label>使用者卡在哪一步 <small>（不知道可空白，AI 會問你）</small></label><input type="text" id="c1_stuck" placeholder="例：走過積水時水從鞋口和接縫滲進去">
+<label>他們目前怎麼做 <small>（不知道可空白）</small></label><input type="text" id="c1_now" placeholder="例：穿塑膠鞋套，或多帶一雙襪子">
+<button class="btn api" id="c1_chatBtn">直接在網頁跟 AI 諮詢</button><button class="btn ghost" data-gen="c1">給我提示詞，我自己去跟我的 AI 討論</button>
+<div id="c1_chat"></div>
+<div class="out" id="c1_out"></div>
+<div class="box" style="margin-top:12px;background:var(--accent-soft)">
+<b>諮詢結束後：我決定做</b>
+<div class="chips" data-group="c1_pick"><button class="chip" data-v="產品">產品</button><button class="chip" data-v="方案">服務或制度方案</button></div>
+<div id="c1_route" style="margin-top:8px"></div>
+</div>
+<div class="box" style="margin-top:12px">
+<b>探索：用 Deep Research 先了解這個問題</b>
+<p class="muted" style="margin:6px 0">想點子之前，先查「問題」本身：誰會遇到、多常發生、大家怎麼抱怨、市面上已經有哪些解法、還缺什麼。查的是問題，不是答案。</p>
+<button class="btn ghost" id="c1x_btn">產生探索用的提示詞</button>
+<div id="c1x_out"></div>
+</div>
+</section>
+
+<!-- 卡二 -->
+<section class="panel box" id="c2" style="margin-top:14px">
+<h3><span class="num">卡片 3</span>精緻化：計畫、規格與資料</h3>
+<label>這次只想回答哪一個「會改變設計」的問題</label><input type="text" id="c2_q" placeholder="例：鞋面該用哪一種防水透濕材料？">
+<label>想弄懂的概念</label><input type="text" id="c2_concept" placeholder="例：防水透濕、水蒸氣透過率">
+<label>要比較的候選方案 <small>（沒有可空白）</small></label><input type="text" id="c2_cand" placeholder="例：親水塗層、親水膜、微孔膜">
+<label>已有的來源 <small>（網址或書目，沒有可空白）</small></label><input type="text" id="c2_src" placeholder="例：Holmes (2000) 布樣透濕試驗">
+<div class="good">資料找齊後，推薦用 <b>NotebookLM 的「報告」功能（選互動式報告）</b>：把來源和你的計畫放進同一個筆記本，它能整理成有圖表的互動報告，很適合拿來說明。</div>
+<div class="box" style="margin:10px 0">
+<b>先統整：用 Deep Research 整理你的點子和資料</b>
+<p class="muted" style="margin:6px 0">Deep Research 不只會搜尋，也很會整理。把卡 2 下載的點子文件、筆記、和 AI 的對話紀錄一起上傳，請它統整成清楚的構想，再接著找依據。</p>
+<button class="btn ghost" id="c2x_btn">產生統整用的提示詞</button>
+<div id="c2x_out"></div>
+</div>
+<button class="btn" data-gen="c2">產生建議</button>
+<div class="out" id="c2_out"></div>
+</section>
+
+<!-- 卡三 -->
+<section class="panel box" id="c3" style="margin-top:14px">
+<h3><span class="num">卡片 2</span>構想生成</h3>
+<div class="muted">產品建議用 SCAMPER 或「加減代排」；服務、制度方案建議用 TRIZ。</div>
+<div class="chips" data-group="c3_mode"><button class="chip" data-v="SCAMPER">SCAMPER</button><button class="chip" data-v="加減代排">加減代排（簡化版）</button><button class="chip on" data-v="TRIZ">TRIZ：解一個矛盾</button></div>
+<div id="c3_triz">
+<label>我想改善的條件（X）</label><input type="text" id="c3_x" placeholder="例：防水">
+<label>擔心會變差的條件（Y）</label><input type="text" id="c3_y" placeholder="例：透氣、腳會悶">
+<label>現有做法</label><input type="text" id="c3_now" placeholder="例：整雙套上塑膠鞋套">
+<div class="good" id="c3_contra">先填上面三格，這裡會幫你寫出矛盾句。</div>
+</div>
+<div id="c3_scamper" style="display:none">
+<label>目前的構想（基準版本）</label><input type="text" id="c3_base" placeholder="例：鞋口加一圈可收折的防水圍邊">
+<div class="muted" style="margin-top:6px" id="scamperHint">點選三個動作，各寫一個版本：</div>
+<div class="chips" id="scamperChips"></div>
+<div id="scamperQs"></div>
+</div>
+<button class="btn api" id="c3_ideaBtn">請 AI 給我至少 3 個點子</button><button class="btn ghost" data-gen="c3">給我提示詞與建議</button>
+<div id="c3_ideas"></div>
+<div class="out" id="c3_out"></div>
+</section>
+
+<!-- 卡四 -->
+<section class="panel box" id="c4" style="margin-top:14px">
+<h3><span class="num">卡片 5</span>展示：生圖、3D、解說影片</h3>
+<label>想做的東西</label>
+<div class="chips" data-group="c4_kind">
+<button class="chip on" data-v="look">外觀圖或剖面圖</button><button class="chip" data-v="anatomy">會動的部件分解圖</button><button class="chip" data-v="three">可旋轉的展示模型</button><button class="chip" data-v="mesh">可下載的 3D 檔</button><button class="chip" data-v="video">3 分鐘解說影片</button></div>
+<label>主要部件 <small>（最多三個，用頓號分開）</small></label><input type="text" id="c4_parts" placeholder="例：鞋口、接縫封條、防水膜">
+<label>工作順序或原理</label><input type="text" id="c4_seq" placeholder="例：雨水落在鞋面 → 沿接縫流 → 被封條擋住">
+<label>你的依據</label><input type="text" id="c4_basis" placeholder="例：自己的手繪草圖、某篇文獻的結構圖">
+<button class="btn" data-gen="c4">產生建議與提示詞</button>
+<div id="c4_api"></div>
+<div class="out" id="c4_out"></div>
+</section>
+
+<!-- 卡五 -->
+<section class="panel box" id="c5" style="margin-top:14px">
+<h3><span class="num">卡片 4</span>模擬測試與視覺化</h3>
+<div class="note">試作版：這張卡的設計還在調整，先提供資料比較與原理示意兩種用法。</div>
+<label>你手上的資料是</label>
+<div class="chips" data-group="c5_data"><button class="chip" data-v="實測">已有實測數據</button><button class="chip on" data-v="文獻">有文獻資料</button><button class="chip" data-v="假設">只有假設</button></div>
+<label>你想做的是</label>
+<div class="chips" data-group="c5_goal"><button class="chip" data-v="mech">說明機制（還沒有數字）</button><button class="chip on" data-v="compare">比較已有資料</button><button class="chip" data-v="predict">預測沒測過的條件</button></div>
+<div class="row">
+<div><label>要比較什麼</label><input type="text" id="c5_what" placeholder="例：三種鞋面材料的透濕程度"></div>
+<div><label>指標與單位</label><input type="text" id="c5_unit" placeholder="例：水蒸氣透過率 g/m²/24h"></div>
+</div>
+<label>使用條件 <small>（測試環境、樣本、方法）</small></label><input type="text" id="c5_cond" placeholder="例：布樣試驗，相對濕度 65%">
+<label>資料表 <small>（第一列是標題：條件、方案A、方案B⋯；可直接從試算表貼上；用逗號分隔時數字不要加千分位）</small></label>
+<textarea id="c5_table" style="min-height:110px;font-family:monospace" placeholder="條件,方案A,方案B"></textarea>
+<label>基準方案</label><select id="c5_base"></select>
+<label>來源 <small>（文獻或測試紀錄）</small></label><input type="text" id="c5_src" placeholder="例：Holmes (2000) 表 2">
+<button class="btn" data-gen="c5">產生建議與圖表</button>
+<div class="out" id="c5_out"></div>
+<div class="box" style="margin-top:14px;background:var(--blue-soft)">
+<b>沒有實測資料？先產生「模擬測試資料」</b>
+<div class="muted">AI 依你的理論假設產生一份「看起來像真的」練習資料，標明是模擬的。拿去 NotebookLM 做互動式報告，練習怎麼用圖表說明；正式結論仍要靠實測。</div>
+<label>要比較什麼、在什麼條件</label><input type="text" id="sim_what" placeholder="例：一般鞋與加了鞋口圍邊的鞋，走過 5 公尺積水">
+<label>要量什麼（變項與單位）</label><input type="text" id="sim_vars" placeholder="例：鞋內進水重量（公克）、走完後主觀濕冷感（1～5 分）">
+<label>你的理論假設 <small>（為什麼你預期會這樣）</small></label><textarea id="sim_hyp" placeholder="例：圍邊擋住從鞋口濺入的水，所以進水重量應該較少；但接縫進水不受影響"></textarea>
+<label>筆數</label><select id="sim_n"><option>20</option><option selected>30</option><option>40</option><option>60</option></select>
+<button class="btn api" id="simBtn">產生模擬測試資料</button>
+<div id="sim_out"></div>
+</div>
+</section>
+
+<h2>我的派工單</h2>
+<div class="box"><div class="muted">會動的分解圖、3 分鐘解說影片可以申請老師這邊代做。<b>送出後由老師評估要求是否合理、額度是否足夠</b>，通過才會製作；每類每人最多 3 張。</div><div id="myOrders" class="muted">登入後顯示</div><button class="btn ghost" id="ordersRefresh">重新整理</button></div>
+
+<h2>寫提示詞的建議</h2>
+<div class="box">
+<details open><summary>五個讓 AI 回答更好用的習慣</summary>
+<ol>
+<li><b>先給背景再提要求</b>：誰在什麼情境、卡在哪、你做到哪。每張卡產生的提示詞已經幫你帶入。</li>
+<li><b>限定產出</b>：要幾個方案、什麼格式（表格／三格圖／流程）、多長。沒限定，AI 會寫一大篇。</li>
+<li><b>要它分開「你說的」和「它猜的」</b>：請 AI 標出哪些是你給的觀察，哪些是它推測的原因。</li>
+<li><b>資料不足時讓它先問你</b>：加一句「資料不足時先問我最關鍵的一題」，比讓它亂補好。</li>
+<li><b>一次只改一個地方</b>：第一版出來後，挑一處不滿意的，用追問改，不要整段重來。</li>
+</ol></details>
+<details><summary>常用追問句（第一版出來後貼上）</summary>
+<ul>
+<li>「你剛才哪些內容是我說的，哪些是你推測的？請分兩欄列出。」</li>
+<li>「只保留最能在一週內做出來的那一個，其他刪掉。」</li>
+<li>「如果同學只能看 10 秒，這張圖要先看到什麼？請重排。」</li>
+<li>「這個數字的原始來源在哪一頁、哪個表？找不到就標『待查』。」</li>
+<li>「請幫我想一個可以在課堂上問同學、讓他們試一次的問題。」</li>
+</ul></details>
+<details><summary>要小心的地方</summary>
+<ul>
+<li>AI 給的文獻、數字、規格，一定要點開原文核對；找不到就不要放進簡報。</li>
+<li>不要貼同學、受訪者的真實姓名或聯絡方式；用「受訪者A」代替。</li>
+<li>生成的外觀圖是「概念圖」，不是可以照著製造的圖。</li>
+</ul></details>
+</div>
+
+<footer><span id="footCourse"></span>｜AI 產生的內容請自行核對</footer>
+</main>
+<a href="help.html" target="_blank" rel="noopener" onclick="logEv('page','help','')" style="position:fixed;right:14px;bottom:14px;z-index:8;background:#9a5b13;color:#fff;text-decoration:none;border-radius:999px;padding:9px 15px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.2)">問題回報</a>
+<div id="toast"></div>
+
+<script>
+// ===== 設定 =====
+const API_URL = "/api/creatproto";
+const API_OPEN_UNTIL = Date.parse(window.SITE.aiOpenUntil), UNTIL = window.SITE.untilText();
+document.title = "AI 雛形工具站｜" + window.SITE.course; document.getElementById("gateTitle").textContent = window.SITE.course + "｜AI 雛形工具站"; document.getElementById("footCourse").textContent = window.SITE.course;
+let API_READY = false; // 後端上線後改 true
+
+const LINKS = {
+  gemini: ["Gemini", "https://gemini.google.com/app"],
+  canvas: ["Gemini（工具選 Canvas）", "https://gemini.google.com/app"],
+  deep: ["Gemini（工具選 Deep Research）", "https://gemini.google.com/app"],
+  nblm: ["NotebookLM", "https://notebooklm.google.com/"],
+  studio: ["Google AI Studio Build", "https://aistudio.google.com/apps"],
+  aistudio: ["Google AI Studio（影片教練）", "https://aistudio.google.com/prompts/new_chat"],
+  vids: ["Google Vids", "https://vids.google.com/"],
+  claude: ["Claude（Artifacts）", "https://claude.ai/new"],
+  triz: ["TRIZ 思考機器人（ChatGPT）", "https://chatgpt.com/g/g-6830fc42c8a8819198ecd4db1acd26f8-trizsi-kao-ji-qi-ren"],
+  concept: ["概念學習教材", "https://gtyulin-htmlvault.web.app/concept-ai-guide/"],
+  triz114: ["TRIZ 指令與教材（張雨霖老師）", "https://gtyulin-htmlvault.web.app/creativity-114-ai-resources/#section-5"]
+};
+
+// ===== 狀態（存在這台裝置的瀏覽器，依登入帳號分開）=====
+const KEY_BASE = "creatproto_v3";
+let KEY = null; // 登入後才設定為 KEY_BASE+"_"+uid
+const $ = id => document.getElementById(id);
+const FIELDS = ["s_topic","s_user","s_res","c1_stuck","c1_now","c2_q","c2_concept","c2_cand","c2_src","c3_x","c3_y","c3_now","c3_base","c4_parts","c4_seq","c4_basis","c5_what","c5_unit","c5_cond","c5_table","c5_src"];
+const GROUPS = {s_stage:"", s_type:"", c1_pick:"", c3_mode:"TRIZ", c4_kind:"look", c5_data:"文獻", c5_goal:"compare"};
+let state = {groups:{...GROUPS}, scamper:{}, c5_base:""};
+
+function save(){ if(!KEY) return; const o = {f:{}, groups:state.groups, scamper:state.scamper, c5_base:$("c5_base").value}; FIELDS.forEach(k=>o.f[k]=$(k).value); try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} }
+function load(){ if(!KEY) return; try{ const o = JSON.parse(localStorage.getItem(KEY)||"null"); if(!o) return; FIELDS.forEach(k=>{ if(o.f[k]!=null) $(k).value=o.f[k]; }); state.groups={...GROUPS,...o.groups}; state.scamper=o.scamper||{}; state.c5_base=o.c5_base||""; }catch(e){} }
+const g = k => state.groups[k];
+const v = (k, fb) => ($(k).value.trim() || fb || "");
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",1800); }
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function syncChips(){ document.querySelectorAll(".chips[data-group]").forEach(box=>{ const k=box.dataset.group; box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c.dataset.v===state.groups[k])); }); drawC4Api(); $("c3_triz").style.display = g("c3_mode")==="TRIZ"?"":"none"; $("c3_scamper").style.display = g("c3_mode")!=="TRIZ"?"":"none"; drawScamper(); drawRoute(); }
+document.querySelectorAll(".chips[data-group]").forEach(box=>box.addEventListener("click", e=>{ const c=e.target.closest(".chip"); if(!c) return; state.groups[box.dataset.group]=c.dataset.v; syncChips(); save(); }));
+document.addEventListener("input", e=>{ if(FIELDS.includes(e.target.id)){ save(); if(e.target.id.startsWith("c3_")) updContra(); if(e.target.id==="c5_table") fillBase(); } });
+
+// ===== 卡片切換 =====
+$("tiles").addEventListener("click", e=>{ const t=e.target.closest(".tile"); if(!t) return; openCard(t.dataset.card); });
+function openCard(id){ logEv(id,'open',''); document.querySelectorAll(".tile").forEach(t=>t.classList.toggle("on", t.dataset.card===id)); document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id===id)); $(id).scrollIntoView({behavior:"smooth", block:"start"}); }
+
+// ===== 共用：結果區塊 =====
+function common(){ return { topic:v("s_topic","【我的題目】"), user:v("s_user","【使用者與情境】"), stage:g("s_stage")||"還在找問題", type:g("s_type")||"還不確定", res:v("s_res","【手邊的資源】") }; }
+function missingNote(){ const m=[]; if(!$("s_topic").value.trim()) m.push("題目"); if(!$("s_user").value.trim()) m.push("使用者與情境"); if(!g("s_stage")) m.push("進度"); return m.length?`<div class="note">還沒填：${m.join("、")}。提示詞裡會留【　】讓你自己補。</div>`:""; }
+function render(card, o){
+  const tools = o.tools.map(k=>LINKS[k]).filter(Boolean);
+  let h = missingNote();
+  h += `<h4>這週先做</h4><p style="margin:2px 0">${o.now}</p>`;
+  h += `<h4>下週帶什麼</h4><p style="margin:2px 0">${o.bring}</p>`;
+  if(o.extra) h += o.extra;
+  h += `<h4>建議工具</h4><ul>${tools.map(t=>`<li><a href="${t[1]}" target="_blank" rel="noopener">${t[0]}</a></li>`).join("")}</ul>`;
+  h += `<h4>操作步驟</h4><ol>${o.steps.map(s=>`<li>${s}</li>`).join("")}</ol>`;
+  h += `<h4>可複製的提示詞 <small class="muted">（可以先改再複製）</small></h4><textarea class="prompt" id="${card}_prompt">${esc(o.prompt)}</textarea>`;
+  h += `<button class="btn" onclick="copyPrompt('${card}')">複製提示詞</button>`;
+  if(tools[0]) h += `<a class="btn ghost" style="display:inline-block;text-decoration:none" href="${tools[0][1]}" target="_blank" rel="noopener">開啟 ${tools[0][0]}</a>`;
+  h += `<div class="muted" style="margin-top:6px">貼過去後，第一版不滿意就用下方「常用追問句」改一處。</div>`;
+  $(card+"_out").innerHTML = h;
+}
+function copyPrompt(card){ logEv(card,'copy',''); const ta=$(card+"_prompt"); const t=ta.value; const ok=()=>toast("已複製"); if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(t).then(ok,()=>{ta.select();toast("請長按選取後複製");}); } else { ta.select(); try{document.execCommand("copy");ok();}catch(e){toast("請長按選取後複製");} } }
+
+// ===== 登入、API、使用紀錄 =====
+let ME=null; window.getToken=null;
+async function api(path, body){ if(!window.getToken) throw new Error("請先登入"); const t=await window.getToken();
+  const r=await fetch("/api/creatproto-"+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(body)});
+  let d={}; try{ d=await r.json(); }catch(e){ throw new Error(r.status===404||r.status>=500?"站內 AI 還在準備中，先用提示詞到自己的 AI":"連線失敗（"+r.status+"）"); }
+  if(!r.ok) throw new Error(d.error||("失敗（"+r.status+"）")); return d; }
+function apiOpen(){ return ME && ME.aiOpen; }
+function setApiStatus(){ const el=$("apiStatus"); if(!ME){ el.innerHTML=`<b>兩種用法</b>：站內直接用 AI（本班額度，開放到 ${UNTIL}），或複製提示詞到自己的 Gemini、Claude、ChatGPT。`; return; }
+  el.innerHTML = apiOpen() ? `<b>本班 AI 額度開放中（到 ${UNTIL}）</b>：站內諮詢、點子、模擬資料都可以直接用；生圖每人每天 3 張，你今天還有 <b>${ME.imgLeft}</b> 張（全班剩 ${ME.imgTotalLeft} 張）。每張卡也都能複製提示詞到自己的 AI。` : `<b>本班 AI 額度已於 ${UNTIL} 結束</b>：請用每張卡的提示詞，到自己的 AI 使用。`; }
+// 使用紀錄：卡片、按鈕、使用時間
+const LOGQ=[]; let activeSec=0, lastAct=Date.now();
+function logEv(card, act, detail){ LOGQ.push({t:Date.now(), card, act, detail:String(detail||"").slice(0,300)}); if(LOGQ.length>=20) flushLog(); }
+["click","keydown","scroll","touchstart"].forEach(ev=>document.addEventListener(ev,()=>lastAct=Date.now(),{passive:true}));
+setInterval(()=>{ if(document.visibilityState==="visible" && Date.now()-lastAct<120000) activeSec++; },1000);
+async function flushLog(){ if(!window.getToken || (!LOGQ.length && activeSec<5)) return; const events=LOGQ.splice(0,50), sec=activeSec; activeSec=0;
+  try{ const t=await window.getToken(); await fetch("/api/creatproto-core",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({action:"log",events,activeSec:sec})}); }catch(e){ LOGQ.unshift(...events); activeSec+=sec; } }
+setInterval(flushLog,30000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") flushLog(); });
+async function refreshMe(){ try{ ME=await api("core",{action:"me"}); }catch(e){} setApiStatus(); }
+
+// ===== 對話元件 =====
+function Chat(el, mode, first, onOrder){ const msgs=[]; el.innerHTML=`<div class="chat"><div class="log"></div><textarea placeholder="輸入你的回答⋯"></textarea><button class="btn">送出</button><span class="muted"></span></div>`;
+  const log=el.querySelector(".log"), ta=el.querySelector("textarea"), btn=el.querySelector("button"), st=el.querySelector(".muted");
+  const add=(role,text)=>{ const d=document.createElement("div"); d.className="msg "+(role==="user"?"me":"ai"); d.textContent=text.replace(/```order[\s\S]*?```/,"").trim()||"（需求已整理好，請看下方）"; log.appendChild(d); log.scrollTop=log.scrollHeight; };
+  async function send(text){ if(!text.trim()) return; msgs.push({role:"user",content:text}); if(msgs.length>1) add("user",text); ta.value=""; btn.disabled=true; st.textContent="AI 思考中⋯";
+    try{ const d=await api("ai",{action:"chat",mode,messages:msgs}); msgs.push({role:"assistant",content:d.reply}); add("assistant",d.reply); st.textContent=`今天還可以對話 ${d.textLeft} 次`; logEv(mode,"chat",text.slice(0,120));
+      const m=d.reply.match(/```order\s*([\s\S]*?)```/); if(m&&onOrder){ try{ onOrder(JSON.parse(m[1]), msgs); }catch(e){} } }
+    catch(e){ msgs.pop(); st.textContent=e.message; } btn.disabled=false; }
+  btn.onclick=()=>send(ta.value); ta.addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)) send(ta.value); });
+  const d0=document.createElement("div"); d0.className="msg me"; d0.textContent="（已把你在上面填的題目交給 AI）"; log.appendChild(d0); send(first); return {msgs}; }
+
+// ===== 卡一：站內諮詢 =====
+$("c1_chatBtn").onclick=()=>{ const c=common(); if(!$("s_topic").value.trim()){ toast("先在上面寫下你的題目"); return; } logEv("c1","consult_start",c.topic);
+  Chat($("c1_chat"),"consult",`我想解決的問題：${c.topic}\n使用者與情境：${c.user}\n${v("c1_stuck")?"使用者卡在："+v("c1_stuck")+"\n":""}${v("c1_now")?"目前做法："+v("c1_now")+"\n":""}我大概想產出：${TYPE_TXT[c.type]||"還不確定"}\n目前進度：${c.stage}；手邊有：${c.res}\n請開始諮詢。`); };
+
+// ===== 卡二：AI 給點子＋下載文件 =====
+$("c3_ideaBtn").onclick=async()=>{ gen3(); const prompt=$("c3_prompt").value; const el=$("c3_ideas"); el.innerHTML='<p class="muted">AI 想點子中⋯</p>'; logEv("c3","ideas",g("c3_mode"));
+  try{ const d=await api("ai",{action:"chat",mode:"ideas",messages:[{role:"user",content:prompt+"\n請至少給 3 個點子。"}]}); const j=JSON.parse(d.reply.replace(/^```json|```$/g,""));
+    window._ideas=j; el.innerHTML=`<h4>AI 的點子（${j.ideas.length} 個）</h4>`+j.ideas.map((x,i)=>`<div class="idea"><b>${i+1}. ${esc(x.title)}</b> <span class="muted">${esc(x.move||"")}</span><br>改了什麼：${esc(x.change)}<br>哪一步變好：${esc(x.better)}<br>可能代價：${esc(x.cost)}<br>小測試：${esc(x.test)}</div>`).join("")+(j.tip?`<div class="note">${esc(j.tip)}</div>`:"")+`<button class="btn" onclick="downloadIdeas()">下載成文件（Word 可開）</button><span class="muted"> 今天還可以用 ${d.textLeft} 次</span>`; }
+  catch(e){ el.innerHTML=`<div class="note">${esc(e.message)}</div>`; } };
+function downloadDoc(title, bodyHtml){ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:"Microsoft JhengHei";font-size:12pt;line-height:1.6}h1{font-size:16pt}h2{font-size:13pt;color:#2f6f6a}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 6px}</style></head><body>${bodyHtml}</body></html>`;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+html],{type:"application/msword"})); a.download=title.replace(/[\\/:*?"<>|]/g,"_").slice(0,40)+".doc"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function downloadIdeas(){ const c=common(), j=window._ideas; if(!j) return; logEv("c3","download_ideas","");
+  downloadDoc("構想點子_"+c.topic, `<h1>構想點子</h1><p>題目：${esc(c.topic)}<br>使用者與情境：${esc(c.user)}<br>方法：${esc(g("c3_mode"))}<br>產生日期：${new Date().toLocaleDateString("zh-TW")}${ME&&ME.name?"<br>姓名："+esc(ME.name):""}</p>`+j.ideas.map((x,i)=>`<h2>${i+1}. ${esc(x.title)}</h2><p>方法步驟：${esc(x.move||"")}<br>改了什麼：${esc(x.change)}<br>哪一步變好：${esc(x.better)}<br>可能代價：${esc(x.cost)}<br>一週小測試：${esc(x.test)}</p>`).join("")+`<p><i>AI 產生的點子僅供發想，請自己選擇並核對。</i></p><h2>我選的兩個與理由</h2><p>1.<br><br>2.</p>`); }
+
+// ===== 卡四：模擬測試資料 =====
+$("simBtn").onclick=async()=>{ const c=common(); const what=v("sim_what"), vars=v("sim_vars"), hyp=v("sim_hyp"); const el=$("sim_out"); if(!what||!vars||!hyp){ toast("三格都要填"); return; }
+  el.innerHTML='<p class="muted">產生中，約 20 秒⋯</p>'; logEv("c5","simdata",what);
+  try{ const d=await api("ai",{action:"chat",mode:"simdata",messages:[{role:"user",content:`題目：${c.topic}\n使用者與情境：${c.user}\n要比較：${what}\n要量的變項與單位：${vars}\n理論假設：${hyp}\n筆數：${$("sim_n").value}`}]});
+    const j=JSON.parse(d.reply.replace(/^```json|```$/g,"")); window._sim=j;
+    el.innerHTML=`<h4>${esc(j.title)} <span class="badge b-hyp">模擬資料</span></h4><div class="note">這是依你的假設產生的模擬資料，不是實測結果。報告時一定要標「模擬資料」。</div><b>假設</b><ul>${(j.assumptions||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p><b>預期趨勢：</b>${esc(j.expected||"")}</p><div style="overflow-x:auto;max-height:260px"><table><tr>${j.columns.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${j.rows.slice(0,12).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table></div><p class="muted">共 ${j.rows.length} 筆（預覽前 12 筆）</p><p><b>限制：</b>${esc(j.caution||"")}</p>
+    <button class="btn" onclick="dlSim('csv')">下載資料（CSV）</button><button class="btn" onclick="dlSim('doc')">下載資料說明（給 NotebookLM）</button>
+    <h4>拿去 NotebookLM 做互動式報告</h4><ol><li>開新的 <a href="https://notebooklm.google.com/" target="_blank" rel="noopener">NotebookLM</a> 筆記本，上傳「資料說明」檔（CSV 也可以一起放）。</li><li>右側「工作室」選<b>報告</b>，格式選<b>互動式</b>；說明裡寫「這是模擬資料，請做比較圖並標示模擬」。</li><li>檢查圖表的數字有沒有和表格一致，把截圖放進簡報，並寫下「下一步要怎麼實測」。</li></ol>`; }
+  catch(e){ el.innerHTML=`<div class="note">${esc(e.message)}</div>`; } };
+function dlSim(kind){ const j=window._sim; if(!j) return; logEv("c5","download_sim",kind); const c=common();
+  if(kind==="csv"){ const q=x=>{ const s=String(x??""); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }; const csv=[j.columns,...j.rows].map(r=>r.map(q).join(",")).join("\n");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"})); a.download="模擬資料_"+j.title.slice(0,20)+".csv"; a.click(); return; }
+  downloadDoc("模擬資料說明_"+j.title, `<h1>${esc(j.title)}（模擬資料）</h1><p><b>重要：本資料由 AI 依理論假設產生，用於練習分析與做圖，不是實測結果。</b></p><p>題目：${esc(c.topic)}<br>使用者與情境：${esc(c.user)}</p><h2>假設</h2><ul>${(j.assumptions||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h2>變項</h2><ul>${(j.variables||[]).map(x=>`<li>${esc(x.name)}（${esc(x.unit)}）：${esc(x.desc)}</li>`).join("")}</ul><h2>預期趨勢</h2><p>${esc(j.expected||"")}</p><h2>限制與下一步實測</h2><p>${esc(j.caution||"")}</p><h2>資料表</h2><table><tr>${j.columns.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${j.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table>`); }
+
+// ===== 卡五：生圖、派工 =====
+const ORDER_NOTE = `<div class="note"><b>派工單怎麼運作</b><br>1. 先跟 AI 助理說明需求，它會告訴你哪些做得到、哪些要縮小範圍。<br>2. 需求整理好、你確認後送出，會拿到單號。<br>3. <b>老師會評估要求是否合理、額度是否足夠</b>，通過才會製作；不通過會在「我的派工單」寫明原因與替代建議。<br>4. 完成後，結果網址會出現在本頁下方「我的派工單」。每類每人最多 3 張。</div>`;
+let _c4k=null; function drawC4Api(){ const el=$("c4_api"); if(!el) return; const k=g("c4_kind"); if(k===_c4k) return; _c4k=k;
+  if(k==="look") el.innerHTML=`<div class="apibox"><b>用本班額度直接生圖</b>（每人每天 3 張）<label>上傳自己的草圖 <small>（選填，建議上傳）</small></label><input type="file" id="sketch" accept="image/*"><label>想要哪一張圖</label><select id="imgView"><option>剖面圖，標出主要部件</option><option>側面外觀圖</option><option>四分之三斜側面外觀圖</option><option>使用情境圖</option></select><br><button class="btn api" id="imgBtn">產生圖片</button><span class="muted" id="imgSt"></span><div id="imgOut"></div></div>`;
+  else if(k==="anatomy") el.innerHTML=`<div class="apibox"><b>申請代做：會動的部件分解圖</b>${ORDER_NOTE}<button class="btn api" id="ordA">開始跟 AI 助理說明需求</button><div id="ordChat"></div></div>`;
+  else if(k==="video") el.innerHTML=`<div class="apibox"><b>3 分鐘解說影片：建議先自己做，也可以申請代做</b><div class="muted">先按上方「產生建議與提示詞」看自己做的五種方法（含 Google Vids、AI Studio 教練）。如果你沒有合適的電腦、軟體、帳號或時間，可以申請代做，老師會斟酌幫忙：</div>${ORDER_NOTE}<button class="btn api" id="ordV">申請代做解說影片</button><div id="ordChat"></div></div>`;
+  else el.innerHTML="";
+  if($("imgBtn")) $("imgBtn").onclick=genImg;
+  if($("ordA")) $("ordA").onclick=()=>startOrder("anatomy"); if($("ordV")) $("ordV").onclick=()=>startOrder("video"); }
+function readImg(file){ return new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>{ const s=Math.min(1,1024/Math.max(im.width,im.height)); const cv=document.createElement("canvas"); cv.width=im.width*s; cv.height=im.height*s; cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); ok(cv.toDataURL("image/jpeg",0.85).split(",")[1]); }; im.onerror=no; im.src=URL.createObjectURL(file); }); }
+async function genImg(){ gen4(); const st=$("imgSt"), out=$("imgOut"); const f=$("sketch").files[0]; st.textContent=" 產生中，約 20～40 秒⋯"; $("imgBtn").disabled=true; logEv("c4","image",$("imgView").value);
+  try{ const img=f?await readImg(f):null; const prompt=`請${f?"根據我上傳的草圖，":""}畫「${v("s_topic")}」這個構想的${$("imgView").value}。主要部件：${v("c4_parts","未指定")}；運作方式：${v("c4_seq","未指定")}。乾淨的產品概念圖風格、白色背景、部件用一致配色，標註用繁體中文。`;
+    const d=await api("ai",{action:"image",prompt,img,mime:"image/jpeg"}); const url=`data:${d.mime};base64,${d.img}`; ME&&(ME.imgLeft=d.imgLeft); setApiStatus();
+    out.insertAdjacentHTML("afterbegin",`<div><img class="genimg" src="${url}"><br><a class="btn ghost" style="display:inline-block;text-decoration:none" href="${url}" download="概念圖_${Date.now()}.png">下載圖片</a></div>`); st.textContent=` 今天還有 ${d.imgLeft} 張`; }
+  catch(e){ st.textContent=" "+e.message; } $("imgBtn").disabled=false; }
+function startOrder(kind){ const c=common(); logEv("c4","order_start",kind);
+  const first = kind==="anatomy" ? `我想申請「會動的部件分解圖」代做。題目：${c.topic}\n使用者與情境：${c.user}\n主要部件：${v("c4_parts","還沒想好")}\n動作順序：${v("c4_seq","還沒想好")}\n依據：${v("c4_basis","還沒有")}` : `我想申請「3 分鐘解說影片」代做。題目：${c.topic}\n使用者與情境：${c.user}\n我的構想：${v("c3_base","還沒寫")}`;
+  Chat($("ordChat"), kind, first, (order, msgs)=>{ const box=document.createElement("div"); box.className="good"; box.innerHTML=`<b>需求整理好了：${esc(order.title||"")}</b><pre style="white-space:pre-wrap;font-size:.85rem">${esc(JSON.stringify(order,null,2))}</pre><button class="btn">確認送出派工單</button>`;
+    $("ordChat").appendChild(box); box.querySelector("button").onclick=async ev=>{ ev.target.disabled=true; try{ const d=await api("core",{action:"order",kind,title:order.title||c.topic,spec:JSON.stringify(order),transcript:msgs.map(m=>(m.role==="user"?"學生：":"AI：")+m.content).join("\n\n")}); box.innerHTML=`<b>已送出，單號 ${d.code}</b><br>老師會評估要求是否合理與額度，結果會出現在下方「我的派工單」。`; logEv("c4","order_submit",d.code); loadOrders(); }catch(e){ ev.target.disabled=false; toast(e.message); } }; }); }
+async function loadOrders(){ const el=$("myOrders"); try{ const d=await api("core",{action:"myOrders"}); el.innerHTML = d.orders.length ? `<table><tr><th>單號</th><th>類型</th><th>名稱</th><th>狀態</th><th>老師說明／結果</th></tr>${d.orders.map(o=>`<tr><td>${o.code}</td><td>${o.kind==="video"?"解說影片":"分解圖"}</td><td>${esc(o.title)}</td><td>${esc(o.status)}</td><td>${esc(o.teacherNote||"")}${o.resultUrl?`<br><a href="${esc(o.resultUrl)}" target="_blank" rel="noopener">開啟成果</a>`:""}</td></tr><tr data-o="${o.code}"><td colspan="5">${(o.thread||[]).map(m=>`<div style="margin:4px 0;padding:6px 8px;border-radius:8px;background:${m.from==="teacher"?"#e6f1ef":"#fff"};border:1px solid #e3dfd6"><b>${m.from==="teacher"?"老師":"我"}</b> <span class="muted">${(m.at?new Date(m.at).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}):"")}</span><br>${esc(m.text).replace(/\n/g,"<br>")}</div>`).join("")}<textarea rows="2" style="width:100%" placeholder="回覆老師或補充說明（老師會收到通知信）"></textarea><button class="btn" data-sr>送出回覆</button></td></tr>`).join("")}</table>` : "還沒有派工單。";
+  el.querySelectorAll("button[data-sr]").forEach(b=>b.onclick=async()=>{ const tr=b.closest("tr"), text=tr.querySelector("textarea").value.trim(); if(!text){ toast("請先寫內容"); return; } b.disabled=true; try{ await api("core",{action:"studentReply",code:tr.dataset.o,text}); toast("已送出，老師會收到通知"); loadOrders(); }catch(e){ toast(e.message); b.disabled=false; } }); }catch(e){ el.textContent=e.message; } }
+$("ordersRefresh").onclick=loadOrders;
+
+// ===== 卡一：諮詢 =====
+const TYPE_TXT = {"產品":"實體產品（具體的物品、機器或設備）","方案":"服務或制度方案（一套計畫、流程或規則）","還不確定":"還不確定"};
+function gen1(){ const c=common(); const stuck=v("c1_stuck",""), now=v("c1_now","");
+  render("c1",{ now:"把下面的提示詞貼到 Gemini，讓 AI 當你的諮詢顧問。它會先追問你 1～3 題，再建議你做產品還是方案。", bring:"諮詢結果：一句清楚的問題描述、你選的方向（產品或方案）、資料收集方向、一個構想方法。",
+    extra:`<h4>諮詢會走四步</h4><ol><li>AI 讀你的題目，一次問你一題，最多三題。</li><li>AI 幫你整理成一句問題，建議可以做成產品或方案（各給一個例子）。</li><li>你選定方向後，AI 告訴你要收集哪些資料、用什麼方法發想。</li><li>AI 建議你先用 Deep Research 探索問題，並預告後面的步驟：構想生成 → 精緻化 → 模擬測試 → 展示。</li></ol><p class="muted">諮詢完，回到本頁下方選「我決定做」，就會出現你的下一步路線。</p>`,
+    tools:["gemini"], api:"text",
+    steps:["複製提示詞，貼到 Gemini（一般對話即可）。","老實回答 AI 的追問；不知道就說不知道，它會改問別的。","AI 給出建議後，在本頁下方選「產品」或「服務或制度方案」。"],
+    prompt:`請你擔任「創造力心理學」課程的期末專題諮詢顧問，用繁體中文、口語、簡短地和我對話。\n\n我想解決的問題：${c.topic}\n使用者與情境：${c.user}\n${stuck?`使用者卡在：${stuck}\n`:""}${now?`他們目前的做法：${now}\n`:""}我大概想產出：${TYPE_TXT[c.type]||"還不確定"}\n目前進度：${c.stage}；手邊有：${c.res}\n\n請照以下步驟進行，每一步等我回覆再往下：\n1. 先問我 1 到 3 個追問，一次只問一題，問最能釐清問題的事（誰、在什麼時候、卡在哪一步、目前怎麼解決）。區分我已經說的觀察和你的推測。\n2. 問完後，把問題寫成一句「誰在什麼時候想做什麼，卡在哪裡」。建議我可以做成「產品」或「服務／制度方案」，各給一個具體例子，並說明你比較推薦哪一個、為什麼。讓我自己選。\n3. 我選好之後，告訴我：(a) 接下來要收集哪些資料（例如觀察什麼、問誰、查什麼原始資料），列 2 到 3 項；(b) 用什麼方法發想構想：如果是產品，用 SCAMPER 或簡化的「加、減、代、排」，各示範一個點子方向；如果是服務或制度方案，用 TRIZ 找出一個「改善 A 時 B 會變差」的矛盾，示範一個原則方向。只要示範方向，不用替我想完。\n4. 最後建議我先用 Deep Research 查一下這個問題（誰會遇到、現有解法和缺口），再預告後面可以做的事：構想生成、用 Deep Research 統整點子並做精緻化計畫與規格、模擬測試方案是否有效、用生圖／3D／3 分鐘解說影片展示。\n全程不要替我決定，資料不足時先問我。` });
+}
+function drawRoute(){ const el=$("c1_route"); if(!el) return; const p=g("c1_pick"); if(!p){ el.innerHTML=""; return; }
+  const prod = p==="產品";
+  const go = (id,t)=>`<button class="btn ghost" onclick="goCard('${id}')">${t}</button>`;
+  el.innerHTML = `<h4>你的下一步路線</h4><ol>
+<li><b>探索</b>：用下方的 Deep Research 提示詞，先查清楚這個問題（誰遇到、現有解法、缺口）。</li>
+<li><b>構想生成</b>：${prod?"用 SCAMPER 或「加減代排」改出幾個版本":"用 TRIZ 找出矛盾，想出幾個方案"}。${go("c3","前往卡 2")}</li>
+<li><b>精緻化</b>：用 Deep Research 統整你的點子、找依據，寫出${prod?"規格書（部件、尺寸範圍、材料、使用步驟）":"方案計畫（角色、流程、規則、例外處理）"}。${go("c2","前往卡 3")}</li>
+<li><b>模擬測試</b>：${prod?"比較材料或結構的數據，或做原理示意":"讓同學試走流程，或比較兩版方案的資料"}。${go("c5","前往卡 4")}</li>
+<li><b>展示</b>：${prod?"外觀剖面圖、會動的分解圖、可旋轉模型":"流程圖、情境圖"}，或 3 分鐘解說影片。${go("c4","前往卡 5")}</li></ol>`; }
+function goCard(id){ if(id==="c3"){ state.groups.c3_mode = g("c1_pick")==="產品" ? "SCAMPER" : "TRIZ"; syncChips(); save(); } openCard(id); }
+
+// ===== 卡三（精緻化，panel id c2）=====
+function gen2(){ const c=common(); const prod = (g("c1_pick")||(c.type==="產品"?"產品":"方案"))==="產品";
+  const q=v("c2_q","【一個會改變我設計的問題】"), con=v("c2_concept","【概念】"), cand=v("c2_cand",""), src=v("c2_src","");
+  render("c2",{ now:`把構想寫成具體的${prod?"規格書":"方案計畫"}，用 Deep Research 找能支持關鍵決定的原始來源，再親自點開兩三個核對。`, bring:`一份一頁的${prod?"規格書":"方案計畫"}，加一項可回查的依據（來源連結＋頁碼或表號＋它怎麼改了你的設計）。`,
+    extra:`<h4>${prod?"規格書":"方案計畫"}至少要有</h4><ul>${prod?"<li>部件與各自功能</li><li>大約尺寸範圍、材料</li><li>使用步驟（3 步內）</li><li>要測的一項表現與怎麼測</li>":"<li>角色：誰提供、誰使用、誰負責</li><li>流程：三步內走完一次</li><li>規則與例外：出狀況時怎麼辦</li><li>要測的一項效果與怎麼測</li>"}</ul>
+<h4>Deep Research 去哪裡做</h4><ul><li><b>Gemini</b>：工具選單 → Deep Research（免費帳號也有，次數有限）</li><li><b>ChatGPT</b>：輸入框的工具 → 深入研究</li><li><b>NotebookLM</b>：把你找到的原文 PDF 放進去，問它出處和數字，最適合核對</li></ul>
+<h4>三步快速學概念</h4><ol><li>先界定：「${esc(con)}」在我的設計裡決定了什麼？</li><li>回頭核對：挑兩三個來源，親自看原文的方法和數字。</li><li>用自己的話說：這個概念讓我把設計改成什麼？</li></ol><div class="note">查不到同條件的資料：寫「目前沒有可直接比較的資料」，改成自己做一次小觀察或小測試，這也是有效的依據。</div><p class="muted">想多學一點：<a href="${LINKS.concept[1]}" target="_blank" rel="noopener">概念學習教材</a></p>`,
+    tools:["deep","nblm"], api:"text",
+    steps:["開啟 Gemini 或 ChatGPT 的 Deep Research，貼上提示詞。","報告出來後，點開表格裡的每個連結，確認頁碼和數字真的在原文裡。","把原文放進 NotebookLM 再問一次，然後用自己的話寫成一頁規格書或計畫。"],
+    prompt:`我在做創造力課程的期末專題：${c.topic}（使用者與情境：${c.user}），方向是${prod?"產品":"服務／制度方案"}。這次只想回答：${q}\n先用一小段說明「${con}」及它與我的設計有何關係。找 3 至 5 個可直接開啟的研究原文、官方資料或原始測試規格，${cand?`優先找在同一方法下比較「${cand}」的資料。`:"優先找有清楚方法與數據的資料。"}${src?`我已有的來源：${src}，請一併核對。`:""}\n用表格列出：來源連結與頁碼／表號、比較對象、方法、條件、指標、數字及單位、與我的設計有何關係。分開標示你讀到的原文、資料表重算和推測。沒有同條件資料時標「不可直接比較」。\n最後根據可靠的資料，幫我列出一頁${prod?"規格書草稿（部件與功能、尺寸範圍、材料、使用步驟、要測的一項表現）":"方案計畫草稿（角色、三步流程、規則與例外、要測的一項效果）"}，沒有依據的欄位標「待確認」，並給我一個應自己去觀察或測試的問題。` }); }
+
+// ===== 卡三 =====
+const SCAMPER = [
+  ["S","替換","哪個材料、零件、步驟或角色可以換掉？換成什麼？"],
+  ["C","結合","可以和哪個現有東西或服務合在一起？"],
+  ["A","調適","別的領域有沒有類似的解法可以借來改？"],
+  ["M","修改","放大、縮小、改形狀、改順序，哪一個最有感？"],
+  ["P","轉作他用","這個東西或其中一部分，還能拿來做什麼？"],
+  ["E","刪減","拿掉哪一步或哪個零件，還能用？"],
+  ["R","反轉或重排","順序倒過來、角色對調、位置上下顛倒會怎樣？"]
+];
+const JJDP = [["加","加","可以加上什麼功能、零件或步驟？"],["減","減","可以拿掉或減少什麼，還能用？"],["代","代","哪個材料、零件或做法可以換成別的？"],["排","排","順序、位置或角色重新排列會怎樣？"]];
+const ACTS = () => g("c3_mode")==="加減代排" ? JJDP : SCAMPER;
+const MAXA = () => g("c3_mode")==="加減代排" ? 4 : 3;
+function drawScamper(){ if(!$("scamperChips")) return; const L=ACTS(); state.scamper = state.scamper||{}; const cur = state.scamper[g("c3_mode")] = state.scamper[g("c3_mode")]||{}; $("scamperHint").textContent = g("c3_mode")==="加減代排" ? "點選想試的動作（可以四個都選），各寫一個版本：" : "點選三個動作，各寫一個版本：";
+  $("scamperChips").innerHTML = L.map(s=>`<button class="chip ${cur[s[0]]!=null?"on":""}" data-s="${s[0]}">${s[0]===s[1]?s[0]:s[0]+" "+s[1]}</button>`).join("");
+  $("scamperQs").innerHTML = L.filter(s=>cur[s[0]]!=null).map(s=>`<div class="scamper-q"><b>${s[1]}</b>：${s[2]}<input type="text" data-sv="${s[0]}" value="${esc(cur[s[0]])}" placeholder="寫下這個版本改了什麼"></div>`).join(""); }
+$("scamperChips").addEventListener("click", e=>{ const c=e.target.closest(".chip"); if(!c) return; const k=c.dataset.s; const cur=state.scamper[g("c3_mode")]; if(cur[k]!=null) delete cur[k]; else { if(Object.keys(cur).length>=MAXA()){ toast("先選三個就好"); return; } cur[k]=""; } drawScamper(); save(); });
+$("scamperQs").addEventListener("input", e=>{ const k=e.target.dataset.sv; if(k){ state.scamper[g("c3_mode")][k]=e.target.value; save(); } });
+function updContra(){ const x=$("c3_x").value.trim(), y=$("c3_y").value.trim(); $("c3_contra").innerHTML = (x&&y) ? `矛盾句：<b>改善「${esc(x)}」時，「${esc(y)}」可能變差。</b><br>這句話符合你的情況嗎？不符合就改上面的 X、Y，再產生建議。` : "先填上面三格，這裡會幫你寫出矛盾句。"; }
+function gen3(){ const c=common();
+  if(g("c3_mode")==="TRIZ"){ const x=v("c3_x","【X】"), y=v("c3_y","【Y】"), now=v("c3_now","【現有做法】");
+    render("c3",{ now:`確認矛盾句「改善${x}時，${y}可能變差」，再用 TRIZ 原則找兩個機制不同的解法。`, bring:"兩個可以比較的版本，加上各自的主要取捨。",
+      extra:`<div class="note">TRIZ 原則是「啟發」，不是保證。AI 若說它用了矛盾矩陣，請它說明出處；沒有可核對的出處，就當作原則啟發。</div><p class="muted">參考：<a href="${LINKS.triz114[1]}" target="_blank" rel="noopener">${LINKS.triz114[0]}</a></p>`,
+      tools:["triz","gemini"], api:"text",
+      steps:["開啟 TRIZ 思考機器人（或 Gemini），貼上提示詞。","AI 重述矛盾後，先確認它講對了，再讓它選原則。","挑兩個方案，各畫一張草圖，寫下取捨。"],
+      prompt:`我的題目：${c.topic}（使用者與情境：${c.user}）。\n我想改善「${x}」，但擔心「${y}」變差。現有做法是：${now}。我手邊有：${c.res}\n請先用我的情境重述一個矛盾，向我確認後再選 2 至 3 個 TRIZ 原則。每個原則給一種機制不同的方案和一個一週能驗證的做法。如果沒有可核對的矛盾矩陣，請標為「原則啟發」。最後幫我留下兩個可以比較的版本和主要取捨。` });
+  } else { const base=v("c3_base","【目前構想】"); const M=g("c3_mode"), cur=state.scamper[M]||{}; const picked=ACTS().filter(s=>cur[s[0]]!=null);
+    const names = picked.length? picked.map(s=>`${s[1]}${cur[s[0]]?`（我的想法：${cur[s[0]]}）`:""}`).join("、") : "【三個 SCAMPER 動作】";
+    let cmp = "";
+    const filled = picked.filter(s=>cur[s[0]].trim());
+    if(filled.length>=2) cmp = `<h4>選兩個版本比較</h4><table><tr><th>版本</th><th>改了什麼</th><th>哪一步變好？</th><th>可能代價？</th></tr>${filled.map(s=>`<tr><td>${s[1]}</td><td>${esc(cur[s[0]])}</td><td></td><td></td></tr>`).join("")}</table><p class="muted">把後兩欄抄到紙上或請 AI 幫你填，再圈出要試的兩個。</p>`;
+    render("c3",{ now:`以目前構想為基準，用${M==="加減代排"?"「加、減、代、排」":"三個 SCAMPER 動作"}各改出一個版本。`, bring:"兩個你選出來的版本，各附一個小測試。", extra:cmp+(picked.length<(M==="加減代排"?2:3)?`<div class="note">還沒選夠動作（已選 ${picked.length} 個）。</div>`:""),
+      tools:["gemini","canvas"], api:"text",
+      steps:["在上面點三個動作，各寫一句你的版本（寫不出來也可以留白讓 AI 幫）。","複製提示詞貼到 Gemini。","從 AI 給的版本裡自己選兩個，畫出來比較。"],
+      prompt:`我的題目：${c.topic}（使用者與情境：${c.user}）。\n以「${base}」為基準，從這幾個${M==="加減代排"?"「加減代排」":" SCAMPER "}動作各提出一個版本：${names}。每個版本寫出改了什麼、哪一步會變好、可能帶來什麼代價，以及我能做的一個小測試。根據我手邊的資源（${c.res}）選出值得試的兩個版本，但保留讓我自己做選擇。` }); }
+}
+
+// ===== 卡四 =====
+function gen4(){ const c=common(); const parts=v("c4_parts","【部件】"), seq=v("c4_seq","【工作順序】"), basis=v("c4_basis","【草圖或來源】"); const k=g("c4_kind");
+  if(k==="video") return render("c4",{ now:"先寫一份 3 分鐘以內的解說稿（問題 → 構想 → 怎麼運作 → 測試結果 → 下一步），再選一種方式做成影片。", bring:"一支 3 分鐘以內的解說影片，或至少完成的解說稿與分鏡表。",
+    extra:`<h4>五種自己做的方法</h4><table><tr><th>做法</th><th>適合</th><th>注意</th></tr><tr><td>Google Vids：把解說稿、概念圖、截圖放進去，加旁白或配音，自己剪成一支影片</td><td>想做出完整、好看的影片；介面像簡報，容易上手</td><td>先確認你的帳號能開 Vids（學校帳號或個人帳號擇一可用即可）；畫面用自己的圖</td></tr><tr><td>Google AI Studio 當教練：貼上下方「影片教練提示詞」，讓 Gemini 一步一步帶你從腳本、分鏡做到剪接</td><td>第一次做影片、不知道從哪裡開始</td><td>它只負責教你、幫你檢查，影片還是你自己做</td></tr><tr><td>NotebookLM「影片摘要」：把你的規格書或計畫放進去，產生解說影片</td><td>最省力，免費帳號可用</td><td>長度和畫面不能完全控制；內容要逐句核對</td></tr><tr><td>Gemini 寫稿＋分鏡，用簡報錄影或手機錄旁白</td><td>想自己掌握內容與節奏</td><td>3 分鐘約 750～900 字</td></tr><tr><td>Gemini 生成短片段（Veo）穿插在影片裡</td><td>需要情境畫面時</td><td>每段只有幾秒；免費帳號次數有限</td></tr></table><h4>影片教練提示詞（貼到 Google AI Studio 或 Gemini）</h4><textarea readonly rows="7" style="width:100%">${esc(`請你擔任我的「3 分鐘解說影片」製作教練，用繁體中文、口語、簡短地帶我做，一次只給一個步驟，等我回覆再往下。\n我的題目：${c.topic}；使用者與情境：${c.user}；我的構想：${v("c3_base","【構想】")}。\n步驟：1. 先問我影片要給誰看、看完要懂什麼。2. 幫我寫約 800 字解說稿（問題 → 構想 → 怎麼運作 → 測試或資料 → 下一步），沒有依據的效果改寫成「我們預計測試⋯⋯」。3. 幫我做分鏡表（時間、旁白、畫面），標出哪些畫面我已經有、哪些要補。4. 問我手邊有什麼工具（Google Vids、簡報錄影、手機剪輯 App），教我用那個工具一步步做出來。5. 我做完後，請我描述或貼上成品內容，幫我檢查長度、清楚程度與有沒有誇大。`)}</textarea>`,
+    tools:["gemini","vids","aistudio","nblm"],
+    steps:["複製提示詞到 Gemini，產生解說稿和分鏡表；第一次做影片，可以改用上面的「影片教練提示詞」。","選上面一種做法做成影片；用 NotebookLM 時，把解說稿和規格書一起放進來源。","自己看一遍，刪掉沒有依據的說法，確認長度在 3 分鐘內。"],
+    prompt:`請幫我寫一支 3 分鐘以內的期末專題解說影片稿（繁體中文，約 800 字）。題目：${c.topic}；使用者與情境：${c.user}；我的構想：${v("c3_base","【構想】")}；主要部件或流程：${parts}；運作方式：${seq}；依據：${basis}。
+結構：問題（30 秒）→ 構想（40 秒）→ 怎麼運作（50 秒）→ 測試或資料（40 秒）→ 下一步（20 秒）。用表格列出：時間、旁白、畫面要放什麼（我已有的圖或要補拍的畫面）。沒有依據的效果不要寫成事實，改寫成「我們預計測試⋯⋯」。` });
+  const fmt = {look:"同一設計的外觀與剖面", anatomy:"按一次能展開的結構分解圖", three:"可拖曳旋轉的 Three.js 概念模型", mesh:"可旋轉的概念模型"}[k];
+  const base = `我要展示「${c.topic}」這個構想如何解決問題（使用者與情境：${c.user}）。主要部件是：${parts}。工作順序是：${seq}。我提供的依據是：${basis}。\n請先列出部件及各自功能，再製作【${fmt}】。`;
+  const table = `<table><tr><th>想做的東西</th><th>一週內的做法</th><th>成果邊界</th></tr><tr><td>外觀圖、剖面圖</td><td>Gemini 生圖：從你的草圖改成側面、斜側面或剖面，再自己加標註</td><td>概念圖；每張都要核對部件位置一致</td></tr><tr><td>會動的部件分解圖</td><td>老師這邊代做（派工單），先由 AI 跟你確認範圍</td><td>互動結構示意；機制要有依據</td></tr><tr><td>可旋轉的展示模型</td><td>Google AI Studio Build 請 Gemini 寫 Three.js 網頁</td><td>視覺用幾何，不是製造尺寸</td></tr><tr><td>可下載的 3D 檔</td><td>先做上一列的模型；真的需要檔案再討論</td><td>網格檔不等於可製造</td></tr></table>`;
+  if(k==="look") render("c4",{ now:"用你自己的草圖，讓 Gemini 畫出同一個設計的外觀和剖面，再加上標註。", bring:"一張標註清楚的外觀或剖面圖，加一個問同學的問題（例如「你看得出水從哪裡進來嗎？」）。", extra:table,
+    tools:["gemini"], api:"image",
+    steps:["開啟 Gemini，上傳你的手繪草圖（自己畫的，不要用網路圖）。","貼上提示詞；一次只要一個視角，先剖面再外觀。","逐張核對部件位置有沒有跑掉，跑掉就用追問句修一處。"],
+    prompt: base+`請根據我上傳的草圖畫同一設計的外觀與剖面，使用一致配色，只標上述部件，標清楚哪個部件解決哪一步。未確認的結構標「待確認」。圖上加「課堂概念雛形」字樣。` });
+  else if(k==="anatomy") render("c4",{ now:"會動的分解圖由老師這邊用 Anatomy 工具代做。先跟 AI 助理說清楚你要展示哪一個機構，它會告訴你可以做到哪個範圍。", bring:"代做完成的互動分解圖網址，加上你對每個部件的說明。",
+    extra:`<div class="note">我們能做的是「一個小機構」的等角分解圖（例如鞋口的三層結構、濾網的旋轉卡榫），不是整台引擎或整台機器。描述越具體，越能做出來。</div><p><a class="btn api" style="display:inline-block;text-decoration:none" href="anatomy.html">開始提出派工需求</a></p>`+table,
+    tools:["claude","canvas"],
+    steps:["按「開始提出派工需求」，跟 AI 助理描述你的機構。","AI 會幫你縮到能做的範圍，確認後送出派工單，拿到單號。","等代做期間，可以先用 Canvas 做一個簡單的逐步動畫當備案（提示詞在下面）。"],
+    prompt: base+`請用 HTML 做一個逐步播放的結構說明：每按一次「下一步」，顯示一個部件的位置和它負責的動作。外觀與剖面使用一致配色。未確認的結構標「待確認」。加上「課堂概念雛形」。` });
+  else render("c4",{ now:"用 Google AI Studio 的 Build 模式，請 Gemini 寫一個可以拖曳旋轉的 3D 網頁模型。", bring:"一個可以在手機或電腦上轉動的模型網址或錄影，加一張截圖放簡報。",
+    extra:(k==="mesh"?`<div class="note">需要可下載的 3D 檔（例如 GLB），通常要另外的圖轉 3D 工具。先做可旋轉的網頁模型；真的需要檔案，再找老師討論。</div>`:"")+table,
+    tools:["studio","gemini"],
+    steps:["開啟 Google AI Studio，進入 Build，貼上提示詞。","模型出來後，只用追問改一處（例如「把防水膜改成半透明」）。","用 Share 或錄影保存；簡報放截圖，現場示範用網址。"],
+    prompt: base+`請用 Three.js 做一個單頁網頁，可以用滑鼠或手指拖曳旋轉，並有「展開／收合」按鈕讓部件分開。每個部件用不同顏色並加文字標籤。這是視覺用的概念模型，不需要真實尺寸；未確認的結構標「待確認」。頁面上加「課堂概念雛形」，並提供一個適合截圖放進簡報的預設視角。` });
+}
+
+// ===== 卡五 =====
+function parseTable(){ const raw=$("c5_table").value.trim(); if(!raw) return null; const lines=raw.split(/\r?\n/).filter(l=>l.trim()); const sp = l => l.includes("\t")? l.split("\t") : l.split(",");
+  const rows=lines.map(l=>sp(l).map(x=>x.trim())); const head=rows[0]; if(head.length<3) return {err:"至少要有「條件」一欄加兩個方案。"};
+  const data=rows.slice(1).map(r=>({cond:r[0], vals:head.slice(1).map((_,i)=>{ const s=(r[i+1]||"").replace(/,/g,"").trim(); if(s===""||/^(無|-|NA|N\/A)$/i.test(s)) return null; const n=Number(s); return isNaN(n)? NaN : n; })}));
+  return {head, opts:head.slice(1), data}; }
+function fillBase(){ const t=parseTable(); const sel=$("c5_base"); const cur=sel.value||state.c5_base; sel.innerHTML = t&&t.opts? t.opts.map(o=>`<option ${o===cur?"selected":""}>${esc(o)}</option>`).join("") : "<option value=''>（先貼資料表）</option>"; }
+$("c5_base").addEventListener("change", save);
+function bars(opts, vals, baseIdx, unit){ const max=Math.max(...vals.filter(x=>x!=null&&!isNaN(x)),0)||1; const W=400, bh=30, gap=12, L=100; const H=opts.length*(bh+gap)+10;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px">${opts.map((o,i)=>{ const y=i*(bh+gap)+5, val=vals[i]; const ok=val!=null&&!isNaN(val); const w= ok? Math.max(2,(W-L-70)*val/max):0;
+    return `<text x="${L-6}" y="${y+bh*0.68}" text-anchor="end" font-size="17">${esc(o)}</text>`+(ok?`<rect x="${L}" y="${y}" width="${w}" height="${bh}" rx="4" fill="${i===baseIdx?"#9aa5a4":"#2f6f6a"}"/><text x="${L+w+6}" y="${y+bh*0.68}" font-size="17">${val.toLocaleString()}</text>`:`<text x="${L}" y="${y+bh*0.68}" font-size="17" fill="#8a3030">無資料</text>`); }).join("")}</svg><div class="muted">灰色是基準方案；單位：${esc(unit||"（未填）")}</div>`; }
+function gen5(){ const c=common(); const goal=g("c5_goal"), dt=g("c5_data"); const unit=v("c5_unit",""), what=v("c5_what","【要比較什麼】"), cond=v("c5_cond","【使用條件】"), src=v("c5_src","");
+  let extra="", tb="【表格】";
+  const tag = goal==="mech"?`<span class="badge b-prin">原理示意</span>`: dt==="假設"?`<span class="badge b-hyp">假設情境</span>`: goal==="predict"?`<span class="badge b-model">模型估算</span>`:`<span class="badge b-data">資料查表</span>`;
+  if(goal!=="mech"){ const t=parseTable();
+    if(!t) extra+=`<div class="note">還沒貼資料表。沒有數字也可以：改選「說明機制」。</div>`;
+    else if(t.err) extra+=`<div class="note">${t.err}</div>`;
+    else { tb=$("c5_table").value.trim(); const bi=Math.max(0,t.opts.indexOf($("c5_base").value)); const warns=[];
+      if(!unit) warns.push("還沒填單位，圖表無法說明數字的意思。");
+      if($("c5_table").value.trim()!==EX.c5_table && ["c5_unit","c5_cond","c5_src","c5_what"].some(k=>$(k).value.trim()===EX[k])) warns.push("資料表已經換了，但「要比較什麼／單位／條件／來源」還是防水鞋範例的內容，請改成你自己的。");
+      if(t.data.some(r=>r.vals.some(x=>Number.isNaN(x)))) warns.push("有些格子不是數字（例如帶了單位或文字），已當成無資料。單位請寫在「指標與單位」欄。");
+      let condSel = `<label>切換條件</label><select id="c5_cond_sel">${t.data.map((r,i)=>`<option value="${i}">${esc(r.cond)}</option>`).join("")}</select><div id="c5_chart"></div>`;
+      extra += `<h4>資料圖表 ${tag}</h4>`+(warns.length?`<div class="note">${warns.join("<br>")}</div>`:"")+condSel;
+      extra += `<h4>原始數值表</h4><table><tr><th>${esc(t.head[0])}</th>${t.opts.map((o,i)=>`<th>${esc(o)}${i===bi?"（基準）":""}</th>`).join("")}</tr>${t.data.map(r=>`<tr><td>${esc(r.cond)}</td>${r.vals.map(x=>`<td class="n">${x==null||isNaN(x)?"無資料":x.toLocaleString()}</td>`).join("")}</tr>`).join("")}</table>`;
+      extra += `<p class="muted">條件：${esc(cond)}${src?`｜來源：${esc(src)}`:"｜<b>來源：未填</b>"}｜相對差異 =（候選值 − 基準值）÷ 基準值 × 100%</p>`;
+      setTimeout(()=>{ const s=$("c5_cond_sel"); const draw=()=>{ const r=t.data[+s.value]; const b=r.vals[bi];
+        const u1=unit.split(/\s+/).pop(); const diffs=t.opts.map((o,i)=>{ if(i===bi) return `<li>${esc(o)}：基準</li>`; const x=r.vals[i]; if(x==null||isNaN(x)||b==null||isNaN(b)) return `<li>${esc(o)}：無資料，無法比較</li>`; if(b===0) return `<li>${esc(o)}：基準值為 0，百分比不適用；絕對差 ${(x-b).toLocaleString()} ${esc(u1)}</li>`; const p=(x-b)/b*100; return `<li>${esc(o)}：比基準${p>=0?"高":"低"} <b>${Math.abs(p).toFixed(1)}%</b>（差 ${(x-b).toLocaleString()} ${esc(u1)}）</li>`; });
+        $("c5_chart").innerHTML = bars(t.opts, r.vals, bi, unit) + `<ul>${diffs.join("")}</ul>`; }; s.onchange=draw; draw(); },0);
+    }
+    if(dt==="文獻") extra+=`<div class="note">文獻數據只在它的測試條件下成立。例如布樣試驗是材料片的數字，整雙鞋會不會進水，還要看鞋口、接縫、鞋底接合等條件。</div>`;
+    if(dt==="假設") extra+=`<div class="note">目前只有假設：圖表要標「假設情境」，不能當成證據，只能當成「下一步要測什麼」的依據。</div>`;
+  } else extra+=`<h4>建議做法 ${tag}</h4><p style="margin:2px 0">做一個流程動畫或讓同學操作的情境，讓大家看懂「原理」。畫面上要標「原理示意」，不要放沒有來源的數字。</p>`;
+  if(goal==="predict") extra+=`<div class="note">預測沒測過的條件前，先寫清楚：用什麼公式或模型、輸入是什麼、適用範圍到哪。文獻沒涵蓋的選項顯示「無資料」，估算值另外放並標「模型估算」。</div>`;
+  const nextStep = goal==="mech" ? "做一個原理示意動畫或可點的情境，讓同學看懂它怎麼運作。" : "整理成一張圖加一張原始數值表，標清楚條件、單位、基準與來源。";
+  render("c5",{ now:nextStep, bring:"一張可以說明設計理由的圖（標好資料性質：原理示意／資料查表／模型估算／假設情境），加一個「下一步要實測什麼」。", extra,
+    tools:["canvas","claude"], api:"text",
+    steps:["在本頁先看一次圖表，確認數字、單位和基準都對。","複製提示詞到 Gemini Canvas 或 Claude，做成可以切換條件的互動比較頁。","在頁面最後寫下「本輪可支持的設計決定」和「下一步實測」。"],
+    prompt: goal==="mech" ? `請做一個課堂用的互動原理示意頁。題目是：${c.topic}（使用者與情境：${c.user}）。我想讓同學看懂：${what}。用分步播放或可點擊的方式，一次只呈現一個步驟。畫面標示「原理示意」，不要放任何沒有來源的數字。最後加一欄讓我寫下「下一步實測」。`
+      : `請做一個課堂用互動比較頁。題目是：${c.topic}，比較：${what}，基準是：${$("c5_base").value||"【基準】"}。指標是：${unit||"【名稱與單位】"}，使用條件：${cond}。我貼上的是【${dt}】資料${src?`（來源：${src}）`:""}：\n${tb}\n\n先檢查條件和單位是否可比。讓我切換已有資料的條件，顯示至少一張圖和一張原始數值表，並保留來源、基準和計算式（相對差異 =（候選值 − 基準值）÷ 基準值 × 100%，基準為 0 時改報絕對差）。缺資料的條件顯示「無資料」。若我另外提供公式及假設，將估算值放在獨立區塊並標「模型估算」。${dt==="假設"?"全頁標示「假設情境」。":""}加上一欄讓我寫下「本輪可支持的設計決定」及「下一步實測」。` });
+}
+
+const GEN={c1:gen1,c2:gen2,c3:gen3,c4:gen4,c5:gen5};
+function miniPrompt(id,steps,prompt){ $(id+"_out").innerHTML=`<ol>${steps.map(x=>`<li>${x}</li>`).join("")}</ol><textarea id="${id}_prompt" style="min-height:150px">${esc(prompt)}</textarea><button class="btn" onclick="copyPrompt('${id}')">複製提示詞</button><a class="btn ghost" href="${LINKS.deep[1]}" target="_blank" rel="noopener">開啟 Gemini</a>`; }
+$("c1x_btn").onclick=()=>{ save(); const c=common(); logEv("c1","explore_prompt","");
+  miniPrompt("c1x",["開啟 Gemini 的 Deep Research（或 ChatGPT 的深入研究），貼上提示詞。","報告出來後，挑兩三個來源親自點開看。","把你學到的事，補回上面的題目和「使用者與情境」，再去卡 2 想點子。"],
+  `我在做創造力課程的期末專題，想先了解「問題」本身，還不要給我解法。\n我想解決的問題：${c.topic}\n使用者與情境：${c.user}\n${v("c1_stuck")?"使用者卡在："+v("c1_stuck")+"\n":""}${v("c1_now")?"他們目前的做法："+v("c1_now")+"\n":""}\n請幫我研究：\n1. 誰會遇到這個問題、在什麼情境、大概多常見（有數據就附來源）。\n2. 使用者實際怎麼描述或抱怨這件事（評論、論壇、訪談、調查）。\n3. 目前已有的解法或產品／服務，各自的優點和不足。\n4. 還沒被解決好的缺口在哪裡。\n用表格列出來源連結、重點與可信度，分開標示原文內容與你的推論。最後整理出 3 個值得發想的「機會點」，每個寫成「誰在什麼時候想做什麼，卡在哪裡」，但不要替我想解法。`); };
+$("c2x_btn").onclick=()=>{ save(); const c=common(); logEv("c2","synthesize_prompt","");
+  miniPrompt("c2x",["開啟 Gemini 的 Deep Research，上傳卡 2 下載的點子文件、你的筆記或對話紀錄。","貼上提示詞，讓它統整並補上需要查證的地方。","從它整理出的版本裡選一個，再用下方「產生建議」寫規格書或計畫。"],
+  `我在做創造力課程的期末專題：${c.topic}（使用者與情境：${c.user}）。我上傳的檔案是我目前的點子、筆記和與 AI 的討論，內容有點亂。\n請幫我統整：\n1. 把所有點子歸類，合併重複的，列出 3 到 5 個清楚的構想版本，每個寫：解決哪一步、怎麼做、需要的條件。\n2. 指出各版本之間的取捨（例如做得到 vs. 效果、成本 vs. 方便）。\n3. 對每個版本，搜尋可支持或反駁它的原始資料，附連結，分開標示原文與你的推論。\n4. 建議我先往哪個版本做精緻化、理由是什麼，並列出還需要我自己確認的問題。\n請保留我的原始想法，不要替我做最後決定。`); };
+document.querySelectorAll("[data-gen]").forEach(b=>b.addEventListener("click",()=>{ save(); GEN[b.dataset.gen](); logEv(b.dataset.gen,'prompt',''); }));
+
+// ===== 範例與清除 =====
+const EX = { s_topic:"雨天通勤時鞋子進水，腳濕一整天", s_user:"走路或騎車通勤的大學生，下雨天踩過積水，到教室後鞋襪濕到下午", s_res:"一張手繪鞋子草圖、兩雙舊運動鞋、一篇布樣透濕試驗文獻（Holmes, 2000）",
+  c1_stuck:"走過積水時，水從鞋口和鞋面接縫滲進去", c1_now:"穿塑膠鞋套，或多帶一雙襪子替換",
+  c2_q:"鞋面該用哪一種防水透濕材料，才不會防水卻很悶？", c2_concept:"防水透濕、水蒸氣透過率", c2_cand:"親水塗層、親水膜、微孔膜", c2_src:"Holmes (2000) 布樣試驗表 2",
+  c3_x:"防水", c3_y:"透氣，腳會悶熱", c3_now:"整雙套上塑膠鞋套", c3_base:"鞋口加一圈可收折的防水圍邊",
+  c4_parts:"鞋口、接縫封條、防水膜", c4_seq:"雨水落在鞋面 → 沿接縫流下 → 被封條和防水膜擋住", c4_basis:"自己的手繪側面草圖",
+  c5_what:"三種鞋面材料的透濕程度", c5_unit:"水蒸氣透過率 g/m²/24h", c5_cond:"布樣試驗，相對濕度 65%", c5_src:"Holmes (2000) 表 2",
+  c5_table:"環境溫度\t親水塗層\t親水膜\t微孔膜\n25°C\t3090\t3604\t3374\n35°C\t1378\t1705\t1923" };
+$("loadEx").onclick=()=>{ Object.entries(EX).forEach(([k,val])=>$(k).value=val); state.groups={...GROUPS, s_stage:"還在找問題", s_type:"產品", c1_pick:"產品", c3_mode:"SCAMPER"}; state.scamper={SCAMPER:{M:"鞋口圍邊加高並改成可收折",E:"拿掉整雙鞋套，只保護鞋口和接縫",S:"把塑膠鞋套換成防水透濕布料"}, "加減代排":{"加":"鞋口加一圈可收折圍邊","減":"拿掉整雙鞋套"}}; syncChips(); drawScamper(); updContra(); fillBase(); $("c5_base").value="親水塗層"; save(); document.querySelectorAll(".out").forEach(o=>o.innerHTML=""); toast("已載入範例，點任一張卡試試"); };
+$("clearAll").onclick=()=>{ if(!confirm("清除你在這台裝置上的所有輸入？")) return; FIELDS.forEach(k=>$(k).value=""); state={groups:{...GROUPS},scamper:{},c5_base:""}; if(KEY) localStorage.removeItem(KEY); syncChips(); drawScamper(); updContra(); fillBase(); document.querySelectorAll(".out").forEach(o=>o.innerHTML=""); };
+
+// ===== 初始化 =====
+function refreshUI(){ syncChips(); drawScamper(); updContra(); fillBase(); if(state.c5_base) $("c5_base").value=state.c5_base; }
+// 登入後呼叫：改用這個帳號專屬的儲存位置；舊版存在分頁暫存的資料（分頁還沒關的人）搬過來
+window.useUserStore = uid => { KEY = KEY_BASE+"_"+uid;
+  try{ const old = sessionStorage.getItem(KEY_BASE); if(old && !localStorage.getItem(KEY)) localStorage.setItem(KEY, old); sessionStorage.removeItem(KEY_BASE); }catch(e){}
+  FIELDS.forEach(k=>$(k).value=""); state={groups:{...GROUPS},scamper:{},c5_base:""}; load(); refreshUI(); };
+refreshUI(); setApiStatus();
+</script>
+<script type="module">
+// Google 登入（只收學校帳號），姓名，然後開放頁面
+const gate=document.getElementById("gate"), msg=document.getElementById("gateMsg"), btn=document.getElementById("loginBtn");
+const ok=e=>window.SITE.okMail(e);
+if(location.hostname==="localhost" && location.search.includes("dev=1")){ gate.style.display="none"; window.useUserStore("dev"); }
+else {
+  const V="10.12.2", G="https://www.gstatic.com/firebasejs/"+V;
+  try{
+    const { initializeApp } = await import(G+"/firebase-app.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } = await import(G+"/firebase-auth.js");
+    const cfg = await (await fetch("/__/firebase/init.json")).json();
+    const auth = getAuth(initializeApp(cfg));
+    const login=()=>{ btn.disabled=true; const p=new GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
+      signInWithPopup(auth,p).catch(e=>{ if(/popup-blocked|operation-not-supported/.test(e.code||"")) return signInWithRedirect(auth,p); btn.disabled=false; msg.textContent="登入沒有完成："+(e.code||e.message); }); };
+    btn.onclick=login;
+    onAuthStateChanged(auth, async u=>{
+      if(!u){ gate.style.display="flex"; btn.style.display=""; btn.disabled=false; document.getElementById("nameForm").style.display="none"; return; }
+      if(!ok(u.email)){ msg.innerHTML=`「${u.email}」不是學校帳號。請改用 <b>${window.SITE.schoolDomain}</b> 的 Google 帳號登入。`; await signOut(auth); btn.disabled=false; return; }
+      window.getToken=()=>u.getIdToken(); window.useUserStore(u.uid);
+      msg.textContent="登入中⋯"; btn.style.display="none";
+      await refreshMe();
+      const who=document.getElementById("who"); const show=()=>{ who.innerHTML=""; who.append((ME&&ME.name?ME.name+"｜":"")+u.email); const b=document.createElement("button"); b.textContent="登出"; b.onclick=async()=>{ await flushLog(); await signOut(auth); location.reload(); }; who.append(b);
+        if(ME&&ME.isAdmin){ const a=document.createElement("a"); a.href="admin.html"; a.textContent="管理"; a.style.cssText="color:#fff;margin-left:8px"; who.append(a); } };
+      const enter=()=>{ gate.style.display="none"; show(); loadOrders(); logEv("page","login",""); };
+      if(ME && ME.name) return enter();
+      if(!ME){ msg.textContent="後台暫時連不上，請稍後重新整理。"; return; }
+      msg.textContent="第一次使用，請填姓名："; const f=document.getElementById("nameForm"); f.style.display="";
+      document.getElementById("nameBtn").onclick=async()=>{ const n=document.getElementById("nameIn").value.trim(); if(!n){ toast("請填姓名"); return; }
+        try{ await api("core",{action:"profile",name:n}); ME.name=n; enter(); }catch(e){ toast(e.message); } };
+    });
+  }catch(e){ msg.textContent="登入元件載入失敗，請重新整理。"; }
+}
+</script>
+</body>
+</html>

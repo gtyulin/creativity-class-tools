@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>問題回報｜AI 雛形工具站</title>
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #f6f5f1; --paper: #fff; --ink: #222; --muted: #6b6b6b; --line: #e2dfd6;
+    --accent: #2f6f6a; --accent-soft: #e4f0ee; --danger: #b42318; --ok: #1d6b3a; --ok-soft: #e7f4ec;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.75 "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: #fff; padding: 6px 12px; color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.link { border: none; background: none; color: var(--accent); padding: 2px 4px; }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea, input, select { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
+  .hidden { display: none !important; }
+  #login { max-width: 420px; margin: 12vh auto; background: var(--paper); padding: 28px; border-radius: 10px; border: 1px solid var(--line); }
+  #login h1 { font-size: 20px; margin: 0 0 6px; }
+  #login p { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+  .err { color: var(--danger); font-size: 14px; min-height: 1.4em; margin-top: 8px; }
+  #app { display: flex; flex-direction: column; height: 100%; max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--paper); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  .who { color: var(--muted); font-size: 14px; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; }
+  .msg { max-width: 85%; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; }
+  .msg.ai { background: var(--paper); border: 1px solid var(--line); }
+  .msg.me { background: var(--accent-soft); margin-left: auto; }
+  .msg img { display: block; max-width: 220px; max-height: 160px; margin-top: 6px; border-radius: 6px; border: 1px solid var(--line); }
+  .msg.wait { color: var(--muted); }
+  #box { background: var(--paper); border-top: 1px solid var(--line); padding: 10px 16px 14px; }
+  #thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  #thumbs div { position: relative; }
+  #thumbs img { height: 64px; border-radius: 6px; border: 1px solid var(--line); }
+  #thumbs button { position: absolute; top: -8px; right: -8px; padding: 0 6px; border-radius: 10px; font-size: 13px; }
+  #input { min-height: 60px; resize: vertical; margin: 6px 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row .grow { flex: 1; color: var(--muted); font-size: 13px; }
+  @media (hover: none) { .row .grow { visibility: hidden; } }
+  #card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 0 16px 16px; }
+  #card h2 { font-size: 17px; margin: 0 0 8px; }
+  #card label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 2px; }
+  #card textarea { min-height: 150px; }
+  .done { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 14px 16px; margin: 0 16px 16px; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>問題回報</h1>
+  <p>AI 雛形工具站的問題回報。請用學校的 Google 帳號登入。遇到問題或有建議，跟小幫手說，可以附截圖，整理好會送給老師。</p>
+  <button class="primary" id="loginBtn" disabled>用 Google 帳號登入</button>
+  <div class="err" id="loginErr"></div>
+  <p id="loginMsg" style="margin-top:10px"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>問題回報</h1>
+    <span class="who" id="who"></span>
+    <a class="link" id="backLink" href="./" style="font-size:14px">回工具站</a>
+    <button class="link" id="logout">登出</button>
+  </header>
+  <div id="log"></div>
+  <div id="card" class="hidden">
+    <h2>確認要送給老師的內容</h2>
+    <p style="font-size:14px;color:var(--muted);margin:0">這是 AI 整理的摘要，可以直接修改。送出後，對話和截圖也會一起附上。</p>
+    <label>類型</label>
+    <select id="cType"><option>操作問題</option><option>系統錯誤</option><option>功能建議</option><option>其他</option></select>
+    <label>發生在哪裡</label><input id="cWhere">
+    <label>摘要</label><textarea id="cSum"></textarea>
+    <div class="row" style="margin-top:10px"><span class="grow" id="cNote"></span><button id="cBack">回去繼續說明</button><button class="primary" id="cSend">確認送出</button></div>
+  </div>
+  <div id="done" class="done hidden"></div>
+  <div id="box">
+    <div id="thumbs"></div>
+    <textarea id="input" placeholder="說說遇到什麼問題或想給的建議。可以直接貼上截圖（Ctrl+V／⌘V）。"></textarea>
+    <div class="row">
+      <button id="shotBtn">附截圖</button><input type="file" id="shotFile" accept="image/*" multiple class="hidden">
+      <span class="grow">⌘／Ctrl＋Enter 也可以送出</span>
+      <button id="wrapBtn" disabled>整理並送出</button>
+      <button class="primary" id="sendBtn">送出訊息</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+var MOCK = false;
+function okMail(e) { return window.SITE.okMail(e); }
+function post(path, body) {
+  return getToken().then(function (t) { return fetch('/api/creatproto-' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }); })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || d.error) throw new Error(d.error || ('連線失敗（' + r.status + '）')); return d; }); });
+}
+var FROM = new URLSearchParams(location.search).get('from') || document.referrer || '';
+var MAX_SHOTS = 6;
+
+var $ = function (id) { return document.getElementById(id); };
+var auth = null, me = null;
+var S = { msgs: [], shots: [], pending: [], busy: false };   // msgs: {role, text, imgs:[shots 序號]}；shots: {b64 存檔用, ai 給 AI 看的小圖, url}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function getToken() { return MOCK ? Promise.resolve('MOCK|' + MOCK + '|' + 'x'.repeat(120)) : auth.currentUser.getIdToken(); }
+function ai(mode) {
+  var messages = S.msgs.map(function (m) { return { role: m.role, text: m.text, imgs: (m.imgs || []).map(function (k) { return S.shots[k].ai; }) }; });
+  return post('ai', { action: 'help', mode: mode, messages: messages });
+}
+
+/* ---------- 登入 ---------- */
+function showLogin(msg) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); $('loginBtn').disabled = false; $('loginErr').textContent = msg || ''; }
+function afterSignIn() {
+  $('loginBtn').disabled = true; $('loginMsg').textContent = '確認身分中…';
+  var em = auth.currentUser.email;
+  if (!okMail(em)) { showLogin('「' + em + '」不是學校帳號，請改用 ' + window.SITE.schoolDomain + ' 的 Google 帳號登入。'); $('loginMsg').textContent = ''; signOut(auth); return; }
+  post('core', { action: 'me' }).then(function (who) {
+    who.name = who.name || '同學'; me = who; $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('who').textContent = who.name + '（' + who.email + '）';
+    if (!S.msgs.length) addMsg('assistant', who.name + '你好，我是工具站的客服小幫手。用起來遇到什麼問題，或有什麼建議想給老師？可以直接打字，也可以貼上截圖（手機可按「附截圖」）。');
+    $('input').focus();
+  }).catch(function (e) { showLogin(e.message); $('loginMsg').textContent = ''; });
+}
+$('loginBtn').onclick = function () {
+  if (MOCK) { afterSignIn(); return; }
+  var p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  $('loginBtn').disabled = true; $('loginErr').textContent = '';
+  signInWithPopup(auth, p).catch(function (e) {
+    if (/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code || '')) return signInWithRedirect(auth, p);
+    showLogin(/popup-closed|cancelled-popup/.test(e.code || '') ? '' : '登入失敗：' + (e.message || e.code));
+  });
+};
+$('logout').onclick = function () {
+  if (S.msgs.length > 1 && !$('done').textContent && !confirm('這段對話還沒送出，登出後會消失。確定登出？')) return;
+  if (MOCK) { location.href = location.pathname; return; }
+  signOut(auth).then(function () { location.reload(); });
+};
+if (MOCK) { $('loginBtn').disabled = false; $('loginMsg').textContent = '本機測試模式：' + MOCK; }
+else {
+  fetch('/__/firebase/init.json').then(function (r) { return r.json(); }).then(function (cfg) {
+    auth = getAuth(initializeApp(cfg));
+    getRedirectResult(auth).catch(function (e) { showLogin('登入失敗：' + (e.message || e.code)); });
+    onAuthStateChanged(auth, function (u) { if (u) afterSignIn(); else showLogin(''); });
+  }).catch(function () { showLogin('載入登入元件失敗，請重新整理頁面'); });
+}
+
+/* ---------- 截圖：縮圖後暫存，送出訊息時一起帶上 ---------- */
+function shrink(file, max, q) {
+  return new Promise(function (ok, fail) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', q).split(',')[1]);
+    };
+    img.onerror = function () { fail(new Error('這個檔案不是圖片')); };
+    img.src = url;
+  });
+}
+function addShots(files) {
+  files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type); });
+  if (!files.length) return;
+  var room = MAX_SHOTS - S.shots.length - S.pending.length;
+  if (room <= 0) { alert('一次回報最多附 ' + MAX_SHOTS + ' 張截圖'); return; }
+  files.slice(0, room).forEach(function (f) {
+    Promise.all([shrink(f, 1400, 0.75), shrink(f, 1024, 0.7)]).then(function (x) {
+      S.pending.push({ b64: x[0], ai: x[1], url: 'data:image/jpeg;base64,' + x[1] }); drawThumbs();
+    }).catch(function (e) { alert(e.message); });
+  });
+}
+function drawThumbs() {
+  $('thumbs').innerHTML = S.pending.map(function (s, i) { return '<div><img src="' + s.url + '" alt=""><button data-i="' + i + '" title="移除">×</button></div>'; }).join('');
+}
+$('thumbs').onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) { S.pending.splice(Number(b.dataset.i), 1); drawThumbs(); } };
+$('shotBtn').onclick = function () { $('shotFile').click(); };
+$('shotFile').onchange = function () { addShots(this.files); this.value = ''; };
+document.addEventListener('paste', function (e) {
+  if ($('app').classList.contains('hidden')) return;
+  var fs = Array.prototype.map.call(e.clipboardData && e.clipboardData.items || [], function (it) { return it.kind === 'file' ? it.getAsFile() : null; }).filter(Boolean);
+  if (fs.length) { e.preventDefault(); addShots(fs); }
+});
+
+/* ---------- 對話 ---------- */
+function addMsg(role, text, imgs) {
+  S.msgs.push({ role: role, text: text, imgs: imgs || [] }); draw();
+}
+function draw(waiting) {
+  $('log').innerHTML = S.msgs.map(function (m) {
+    return '<div class="msg ' + (m.role === 'assistant' ? 'ai' : 'me') + '">' + esc(m.text) +
+      (m.imgs || []).map(function (k) { return '<img src="' + S.shots[k].url + '" alt="截圖 ' + (k + 1) + '">'; }).join('') + '</div>';
+  }).join('') + (waiting ? '<div class="msg ai wait">' + waiting + '</div>' : '');
+  $('log').scrollTop = $('log').scrollHeight;
+  $('wrapBtn').disabled = S.busy || !S.msgs.some(function (m) { return m.role === 'user'; });
+  $('sendBtn').disabled = S.busy;
+}
+$('sendBtn').onclick = function () {
+  var text = $('input').value.trim();
+  if (S.busy || (!text && !S.pending.length)) return;
+  var idx = S.pending.map(function (s) { S.shots.push(s); return S.shots.length - 1; });
+  S.pending = []; drawThumbs(); $('input').value = '';
+  addMsg('user', text, idx);
+  S.busy = true; draw('…');
+  ai('chat').then(function (d) { S.busy = false; addMsg('assistant', d.reply); })
+    .catch(function (e) { S.busy = false; draw(); addMsg('assistant', '（AI 暫時沒有回應：' + e.message + '。你可以直接按「整理並送出」，把剛才說的內容送給老師。）'); });
+};
+$('input').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('sendBtn').click(); }
+});
+
+/* ---------- 整理並送出 ---------- */
+function rawSummary() {
+  return S.msgs.filter(function (m) { return m.role === 'user'; }).map(function (m) { return '・' + (m.text || '（截圖）'); }).join('\n');
+}
+function openCard(d) {
+  $('cType').value = ['操作問題', '系統錯誤', '功能建議', '其他'].indexOf(d.type) >= 0 ? d.type : '其他';
+  $('cWhere').value = d.where || ''; $('cSum').value = d.summary || rawSummary();
+  $('cNote').textContent = S.shots.length ? '會附上 ' + S.shots.length + ' 張截圖' : '';
+  $('card').classList.remove('hidden'); $('box').classList.add('hidden'); $('cSum').focus();
+}
+$('wrapBtn').onclick = function () {
+  if (S.busy) return;
+  if ($('input').value.trim() || S.pending.length) { if (!confirm('輸入框裡還有沒送出的文字或截圖，要先送出嗎？（按「取消」就不送，直接整理）')) { $('input').value = ''; S.pending = []; drawThumbs(); } else { $('sendBtn').click(); return; } }
+  S.busy = true; draw('正在整理成回報…');
+  ai('summary').then(function (d) { S.busy = false; draw(); openCard(d); })
+    .catch(function () { S.busy = false; draw(); openCard({ type: '其他', where: '', summary: rawSummary() }); });
+};
+$('cBack').onclick = function () { $('card').classList.add('hidden'); $('box').classList.remove('hidden'); $('input').focus(); };
+$('cSend').onclick = function () {
+  var sum = $('cSum').value.trim();
+  if (!sum) { alert('摘要是空的'); return; }
+  $('cSend').disabled = true; $('cSend').textContent = '送出中…';
+  post('core', {
+    action: 'feedback', type: $('cType').value, where: $('cWhere').value.trim(), summary: sum, from: FROM,
+    chat: S.msgs.map(function (m) { return (m.role === 'assistant' ? 'AI：' : '學生：') + m.text + ((m.imgs || []).length ? '（附截圖 ' + m.imgs.map(function (k) { return k + 1; }).join('、') + '）' : ''); }).join('\n\n'),
+    images: S.shots.map(function (s) { return s.b64; })
+  }).then(function (r) {
+    $('card').classList.add('hidden');
+    $('done').innerHTML = '已經送給老師了，謝謝你的回報！<br>' +
+      '<button class="link" id="again" style="padding:0">再回報一個問題</button>';
+    $('done').classList.remove('hidden');
+    $('again').onclick = function () { location.reload(); };
+  }).catch(function (e) { alert('送出失敗：' + e.message); $('cSend').disabled = false; $('cSend').textContent = '確認送出'; });
+};
+</script>
+</body>
+</html>

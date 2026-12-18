@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原型分享｜老師管理頁</title><link rel="stylesheet" href="style.css">
+<style>
+main{max-width:1280px}
+.ctl{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 6px #0001}
+.ctl .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.stg{border:2px solid #33658a;background:#fff;color:#33658a;border-radius:10px;padding:10px 14px;font-size:16px;cursor:pointer;font-weight:700}
+.stg.on{background:#33658a;color:#fff}
+.bigt{font-size:54px;font-weight:800;font-variant-numeric:tabular-nums;min-width:170px;text-align:center;border-radius:12px;background:#2f4858;color:#fff;padding:0 14px}
+.bigt.low{background:#d9534f}
+.sm{border:1px solid #888;background:#fff;border-radius:8px;padding:6px 10px;font-size:15px;cursor:pointer}
+input[type=text]{font-size:16px;padding:7px;border-radius:8px;border:1px solid #aaa}
+.vt{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}
+.vt button{border:0;background:#ddd;border-radius:8px 8px 0 0;padding:8px 14px;font-size:16px;cursor:pointer}
+.vt button.on{background:#2f4858;color:#fff}
+table.gt{border-collapse:collapse;width:100%;background:#fff;font-size:15px}
+table.gt td,table.gt th{border:1px solid #e3e3e3;padding:6px 8px;vertical-align:top;text-align:left}
+.flt button{margin:2px}
+.flt button.on{background:#33658a;color:#fff}
+</style></head>
+<body>
+<header class="top"><span class="st">原型分享｜老師管理頁</span><span class="who" id="who"></span></header>
+<main id="main"><div class="gate"><div class="box"><p id="gmsg">請用老師帳號登入。</p><button class="btn" id="loginBtn">用 Google 帳號登入</button></div></div></main>
+<template id="tpl">
+<div class="ctl">
+  <div class="row" id="stages"></div>
+  <div class="row"><div class="bigt" id="bigt">20:00</div>
+    <div><div class="row"><button class="sm" id="tgo">▶ 開始</button><button class="sm" id="tpause">⏸ 暫停</button><button class="sm" id="tm1">−1 分</button><button class="sm" id="tp1">＋1 分</button></div>
+    <div class="row">每位報告 <input type="text" id="tr" size="2" value="3"> 分、回饋 <input type="text" id="tf" size="2" value="3"> 分，最後撰寫 <input type="text" id="tw" size="2" value="2"> 分 ＝ 每段 <b id="dur">20</b> 分鐘 <button class="sm" id="treset">重設計時</button>
+      <label><input type="checkbox" id="auto"> 時間到自動切下一段</label></div>
+    <div id="tnNow" style="font-weight:700"></div><div class="muted" id="stNow"></div><div class="muted">改分鐘數後，按「重設計時」或切到下一段才會生效。＋1 分／−1 分會讓目前這一位延長／縮短。</div></div></div>
+  <div class="row">📢 <input type="text" id="msg" size="40" placeholder="廣播文字（出現在學生畫面上方）"><button class="sm" id="send">送出廣播</button><button class="sm" id="clr">清除廣播</button></div>
+  <div class="row" id="quick"></div>
+</div>
+<div class="vt" id="vt"></div><div id="view"></div>
+</template>
+<script type="module">
+import { boot, fb, getD, ref, plan, stageName, timeLeft, turn, tlMin, mmss, esc, smallCard, bigCard, wireCard, tag, nxt, dest, ADMINS, STAGES } from "./common.js";
+import { CSV_NAME } from "./config.js";
+const $ = id => document.getElementById(id);
+let st = null, roster = [], cards = {}, fbs = [], view = "wall", autoFired = "";
+const SR = () => ref("cg_state/live");
+$("loginBtn").onclick = () => fb.login().catch(e => $("gmsg").textContent = "登入沒有完成：" + (e.code || e.message));
+boot(async u => {
+  if (!u) return;
+  if (!ADMINS.includes((u.email || "").toLowerCase())) { $("gmsg").innerHTML = `「${esc(u.email)}」不是老師或助教帳號。`; await fb.A.signOut(fb.auth); return; }
+  $("who").textContent = u.email;
+  $("main").innerHTML = $("tpl").innerHTML;
+  roster = (await getD("cg_meta/roster")).people;
+  (await fb.F.getDocs(fb.F.collection(fb.db, "cg_cards"))).forEach(d => cards[d.id] = d.data());
+  setup();
+  fb.F.onSnapshot(SR(), s => { st = s.data(); paintState(); if (view === "route") draw(); });
+  fb.F.onSnapshot(fb.F.collection(fb.db, "cg_fb"), s => { fbs = s.docs.map(d => d.data()); if (view === "fb") draw(); $("vt_fb").textContent = `回饋（${fbs.length}）`; });
+  setInterval(tick, 500);
+});
+const upd = o => fb.F.setDoc(SR(), { ...o, ts: Date.now() }, { merge: true });
+// 報告、回饋、撰寫的分鐘數；空白或填錯用預設 3／3／2
+const num = (id, d) => { const v = parseFloat($(id).value); return v >= 0 && v <= 60 ? v : d; };
+const tl = () => ({ r: num("tr", 3) || 3, f: num("tf", 3), w: num("tw", 2) });
+const durMs = () => tlMin(tl()) * 60000;
+let tlLoaded = false;
+
+function setup() {
+  $("stages").innerHTML = STAGES.map(([s, g], i) => `<button class="stg" data-i="${i}">${s === 0 ? "待機" : s === 3 ? "結束" : stageName(s, g)}</button>`).join("");
+  $("stages").querySelectorAll("button").forEach(b => b.onclick = () => go(+b.dataset.i));
+  $("tgo").onclick = () => { if (!st.running) upd({ running: true, endsAt: Date.now() + (st.remainMs || durMs()) }); };
+  $("tpause").onclick = () => { if (st.running) upd({ running: false, remainMs: timeLeft(st) }); };
+  const adj = d => st.running ? upd({ endsAt: Math.max(Date.now(), st.endsAt + d) }) : upd({ remainMs: Math.max(0, (st.remainMs || 0) + d) });
+  $("tm1").onclick = () => adj(-60000); $("tp1").onclick = () => adj(60000);
+  $("treset").onclick = () => upd({ running: false, remainMs: durMs(), dur: durMs(), tl: tl() });
+  ["tr", "tf", "tw"].forEach(i => $(i).oninput = () => { $("dur").textContent = tlMin(tl()); });
+  $("auto").onchange = e => upd({ autoNext: e.target.checked });
+  $("send").onclick = () => { const m = $("msg").value.trim(); if (m) upd({ msg: m, msgAt: Date.now() }); };
+  $("clr").onclick = () => { $("msg").value = ""; upd({ msg: "", msgAt: 0 }); };
+  const Q = ["還剩 1 分鐘，請準備換下一位攤主", "請聆聽者在卡片下面寫回饋、按送出", "請回到自己的組", "請先暫停，看前面", "時間到，請看畫面上的下一步"];
+  $("quick").innerHTML = "快速廣播：" + Q.map(q => `<button class="sm">${q}</button>`).join("");
+  $("quick").querySelectorAll("button").forEach(b => b.onclick = () => { $("msg").value = b.textContent; upd({ msg: b.textContent, msgAt: Date.now() }); });
+  const V = [["wall", "卡片牆"], ["route", "跑關總覽"], ["fb", "回饋（0）"], ["pv", "學生畫面預覽"]];
+  $("vt").innerHTML = V.map(([k, t]) => `<button id="vt_${k}" data-k="${k}">${t}</button>`).join("");
+  $("vt").querySelectorAll("button").forEach(b => b.onclick = () => { view = b.dataset.k; draw(); });
+  draw();
+}
+function go(i) {
+  const [sec, seg] = STAGES[i];
+  const run = sec === 1 || sec === 2;
+  upd({ sec, seg, running: run, endsAt: run ? Date.now() + durMs() : 0, remainMs: durMs(), dur: durMs(), tl: tl() });
+}
+function paintState() {
+  if (!st) return;
+  const i = STAGES.findIndex(([s, g]) => s === st.sec && g === st.seg);
+  $("stages").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
+  if (!tlLoaded) { tlLoaded = true; if (st.tl) { $("tr").value = st.tl.r; $("tf").value = st.tl.f; $("tw").value = st.tl.w; $("dur").textContent = tlMin(tl()); } }
+  $("auto").checked = !!st.autoNext;
+  $("stNow").textContent = `學生畫面目前：${stageName(st.sec, st.seg)}${st.msg ? "｜廣播中：" + st.msg : ""}`;
+  tick();
+}
+function tick() {
+  if (!st) return;
+  const ms = timeLeft(st); $("bigt").textContent = mmss(ms); $("bigt").classList.toggle("low", ms < 60000 && (st.sec === 1 || st.sec === 2));
+  const T = turn(st), L = { rep: i => `第 ${i + 1} 位報告`, fb: i => `給第 ${i + 1} 位回饋`, write: () => "撰寫回饋", over: () => "時間到" };
+  $("tnNow").textContent = T ? `全班現在：${L[T.k](T.i)}${T.k === "over" ? "" : "，剩 " + mmss(T.left)}${T.next ? "｜接下來：" + L[T.next.k](T.next.i) : ""}${st.running || T.k === "over" ? "" : "（暫停中）"}` : "";
+  const k = st.sec + "-" + st.seg + "-" + st.endsAt;
+  if (st.autoNext && st.running && ms <= 0 && autoFired !== k && st.sec >= 1 && st.sec <= 2) {
+    autoFired = k; const i = STAGES.findIndex(([s, g]) => s === st.sec && g === st.seg); go(Math.min(i + 1, STAGES.length - 1));
+  }
+}
+function openCard(sid) {
+  const p = roster.find(x => x.sid === sid), m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="mbox"><button class="sm x">✕ 關閉</button>${bigCard(cards[sid], p)}${fbOf(sid)}</div>`;
+  m.onclick = e => { if (e.target === m) m.remove(); }; m.querySelector(".x").onclick = () => m.remove();
+  wireCard(m); document.body.append(m);
+}
+const nm = sid => (roster.find(p => p.sid === sid) || { name: sid }).name;
+function fbOf(sid) {
+  const l = fbs.filter(f => f.to === sid);
+  if (!l.length) return `<p class="muted">還沒有收到回饋。</p>`;
+  return `<div class="bc"><h3>收到的回饋（${l.length}）</h3>${l.map(f => `<p><b>${esc(nm(f.from))}</b>：${esc(f.a1)}${f.a2 ? `<br><span class="muted">欣賞／其他：</span>${esc(f.a2)}` : ""}</p>`).join("")}</div>`;
+}
+let fG = "", fS = 0;
+function draw() {
+  document.querySelectorAll("#vt button").forEach(b => b.classList.toggle("on", b.dataset.k === view));
+  const V = $("view");
+  if (view === "wall") {
+    const gs = [...new Set(roster.map(p => p.group))].sort();
+    const list = roster.filter(p => (!fG || p.group === fG) && (!fS || p.sec === fS)).sort((a, b) => a.group.localeCompare(b.group) || a.sec - b.sec || a.num - b.num);
+    V.innerHTML = `<div class="flt row">組：<button class="sm ${fG ? "" : "on"}" data-g="">全部</button>${gs.map(g => `<button class="sm ${fG === g ? "on" : ""}" data-g="${g}">${g}</button>`).join("")}
+      ｜節：<button class="sm ${fS ? "" : "on"}" data-s="0">全部</button><button class="sm ${fS === 1 ? "on" : ""}" data-s="1">第一節攤主</button><button class="sm ${fS === 2 ? "on" : ""}" data-s="2">第二節攤主</button>
+      <span class="muted">已交卡片 ${roster.filter(p => p.hasCard).length}/${roster.length}</span></div><div class="wall">${list.map(p => smallCard(cards[p.sid] || p)).join("")}</div>`;
+    V.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { fG = b.dataset.g; draw(); });
+    V.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { fS = +b.dataset.s; draw(); });
+    V.querySelectorAll(".sc").forEach(c => c.onclick = () => openCard(c.dataset.sid));
+  } else if (view === "route") {
+    const cur = st && st.sec >= 1 && st.sec <= 2 ? [st.sec, st.seg] : [1, 1];
+    const html = STAGES.filter(([s]) => s === 1 || s === 2).map(([s, g]) => {
+      const gs = [...new Set(roster.map(p => p.group))].sort();
+      const rows = gs.map(G => {
+        const pres = roster.filter(p => p.group === G && p.sec === s).sort((a, b) => a.num - b.num);
+        const lis = roster.filter(p => p.sec !== s && (g === 1 ? p.group === G : dest(p) === G));
+        return `<tr><td><b>${G}</b></td><td>${pres.map(p => `${p.num}. ${esc(p.name)}${p.hasCard ? "" : " <span class='tag warn'>無卡</span>"}`).join("<br>")}</td><td>${lis.map(p => `${esc(p.name)}（${p.group}${g === 2 ? " " + p.num + "號" : ""}）`).join("、")}</td></tr>`;
+      }).join("");
+      const on = s === cur[0] && g === cur[1];
+      return `<h3 style="${on ? "color:#d9534f" : ""}">${stageName(s, g)}${on ? "（目前）" : ""}</h3><table class="gt"><tr><th>組</th><th>攤主（報告順序）</th><th>聆聽者</th></tr>${rows}</table>`;
+    }).join("");
+    V.innerHTML = html;
+  } else if (view === "fb") {
+    const by = {}; fbs.forEach(f => (by[f.to] = by[f.to] || []).push(f));
+    const rows = roster.slice().sort((a, b) => a.group.localeCompare(b.group) || a.sec - b.sec || a.num - b.num)
+      .map(p => `<tr data-sid="${p.sid}" style="cursor:pointer"><td>${p.group}</td><td>${esc(p.name)}</td><td>${p.sec}-${p.num}</td><td>${(by[p.sid] || []).length}</td><td>${fbs.filter(f => f.from === p.sid).length}</td></tr>`).join("");
+    V.innerHTML = `<div class="row"><button class="sm" id="csv">下載全部回饋 CSV</button><span class="muted">點一列看他收到的回饋</span></div>
+      <table class="gt"><tr><th>組</th><th>姓名</th><th>節-號</th><th>收到</th><th>給出</th></tr>${rows}</table>`;
+    V.querySelectorAll("tr[data-sid]").forEach(r => r.onclick = () => openCard(r.dataset.sid));
+    $("csv").onclick = () => {
+      const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [["時間", "攤主", "攤主組別", "聆聽者", "聆聽者組別", "節", "段", "針對他想要的回饋", "欣賞／其他"].map(q).join(",")]
+        .concat(fbs.sort((a, b) => a.ts - b.ts).map(f => { const A = roster.find(p => p.sid === f.to) || {}, B = roster.find(p => p.sid === f.from) || {};
+          return [new Date(f.ts).toLocaleString("zh-TW"), A.name, A.group, B.name, B.group, f.sec, f.seg === 1 ? "前段" : "後段", f.a1, f.a2].map(q).join(","); }));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" }));
+      a.download = CSV_NAME; a.click();
+    };
+  } else if (view === "pv") {
+    const opts = roster.slice().sort((a, b) => a.group.localeCompare(b.group) || a.sec - b.sec || a.num - b.num).map(p => `<option value="${p.sid}">${p.group} 第${p.sec}節${p.num}號 ${esc(p.name)}</option>`).join("");
+    V.innerHTML = `<div class="bc"><p>選一位學生，開新分頁看他現在的畫面（跟著目前段落切換；預覽模式不會送出回饋）。</p><select id="pvs" style="font-size:17px">${opts}</select> <button class="sm" id="pvgo">開啟預覽</button></div>`;
+    $("pvgo").onclick = () => window.open("index.html?as=" + encodeURIComponent($("pvs").value), "_blank");
+  }
+}
+</script>
+</body></html>

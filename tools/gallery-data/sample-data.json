@@ -1,0 +1,335 @@
+{
+ "roster": [
+  {
+   "sid": "S001",
+   "name": "王小明",
+   "group": "G01",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S002",
+   "name": "李小華",
+   "group": "G01",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S003",
+   "name": "陳小美",
+   "group": "G01",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S004",
+   "name": "林大同",
+   "group": "G01",
+   "sec": 2,
+   "num": 2,
+   "hasCard": false,
+   "public": true
+  },
+  {
+   "sid": "S005",
+   "name": "張小芬",
+   "group": "G02",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": false
+  },
+  {
+   "sid": "S006",
+   "name": "黃小強",
+   "group": "G02",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S007",
+   "name": "吳小玲",
+   "group": "G02",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S008",
+   "name": "劉小安",
+   "group": "G02",
+   "sec": 2,
+   "num": 2,
+   "hasCard": false,
+   "public": true
+  },
+  {
+   "sid": "S009",
+   "name": "蔡小慧",
+   "group": "G03",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S010",
+   "name": "鄭小傑",
+   "group": "G03",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": false
+  },
+  {
+   "sid": "S011",
+   "name": "許小雯",
+   "group": "G03",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true
+  },
+  {
+   "sid": "S012",
+   "name": "謝小宇",
+   "group": "G03",
+   "sec": 2,
+   "num": 2,
+   "hasCard": false,
+   "public": true
+  }
+ ],
+ "cards": [
+  {
+   "sid": "S001",
+   "name": "王小明",
+   "group": "G01",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 1",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S002",
+   "name": "李小華",
+   "group": "G01",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 2",
+   "type": "服務或制度方案",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S003",
+   "name": "陳小美",
+   "group": "G01",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 3",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S005",
+   "name": "張小芬",
+   "group": "G02",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": false,
+   "title": "範例作品 5",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S006",
+   "name": "黃小強",
+   "group": "G02",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 6",
+   "type": "服務或制度方案",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S007",
+   "name": "吳小玲",
+   "group": "G02",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 7",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S009",
+   "name": "蔡小慧",
+   "group": "G03",
+   "sec": 1,
+   "num": 1,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 9",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S010",
+   "name": "鄭小傑",
+   "group": "G03",
+   "sec": 1,
+   "num": 2,
+   "hasCard": true,
+   "public": false,
+   "title": "範例作品 10",
+   "type": "服務或制度方案",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  },
+  {
+   "sid": "S011",
+   "name": "許小雯",
+   "group": "G03",
+   "sec": 2,
+   "num": 1,
+   "hasCard": true,
+   "public": true,
+   "title": "範例作品 11",
+   "type": "產品",
+   "who": "雨天走路通勤的大學生，鞋子進水後整天腳濕。",
+   "how": "在鞋口加一圈可收折的防水圍邊，下雨時拉起來。",
+   "basis": "自己觀察 10 位同學雨天進教室時的鞋子；一篇鞋材透濕性的研究。",
+   "ask": "你看得出水會從哪裡進鞋嗎？",
+   "links": [
+    {
+     "label": "作品網址",
+     "url": "https://example.com"
+    }
+   ],
+   "files": [],
+   "thumb": ""
+  }
+ ],
+ "allow": {
+  "student01@example.edu.tw": "S001",
+  "student02@example.edu.tw": "S002",
+  "student03@example.edu.tw": "S003",
+  "student04@example.edu.tw": "S004",
+  "student05@example.edu.tw": "S005",
+  "student06@example.edu.tw": "S006",
+  "student07@example.edu.tw": "S007",
+  "student08@example.edu.tw": "S008",
+  "student09@example.edu.tw": "S009",
+  "student10@example.edu.tw": "S010",
+  "student11@example.edu.tw": "S011",
+  "student12@example.edu.tw": "S012"
+ }
+}
