@@ -2,10 +2,18 @@
 // 用你部署時登入的 Firebase CLI 帳號寫入，不需要另外下載服務帳號金鑰。
 // 用法（在 repo 根目錄）：
 //   npm install -g firebase-tools && firebase login
-//   NODE_PATH="$(npm root -g)" node tools/gallery-data/push.js <你的專案ID> [資料檔，預設 tools/gallery-data/sample-data.json] [--reset-state]
+//   node tools/gallery-data/push.js <你的專案ID> [資料檔，預設 tools/gallery-data/sample-data.json] [--reset-state]
 const fs = require("fs"), path = require("path");
-const { requireAuth } = require("firebase-tools/lib/requireAuth");
-const { Client } = require("firebase-tools/lib/apiv2");
+// 找 firebase-tools：先照一般方式找，找不到就從 firebase 指令的安裝位置推回去（電腦裝了兩套 Node.js 時會用到）
+function ft(mod) {
+  try { return require("firebase-tools/" + mod); } catch (e) {
+    const bin = require("child_process").execSync("command -v firebase", { encoding: "utf8", shell: "/bin/sh" }).trim();
+    const root = path.resolve(path.dirname(fs.realpathSync(bin)), "..", "..");
+    return require(path.join(root, mod));
+  }
+}
+const { requireAuth } = ft("lib/requireAuth");
+const { Client } = ft("lib/apiv2");
 const args = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const PROJECT = args[0];
 if (!PROJECT) { console.error("請給專案 ID，例如：node tools/gallery-data/push.js my-class-2026"); process.exit(1); }
@@ -19,7 +27,7 @@ const enc = v => v === null || v === undefined ? { nullValue: null }
   : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
 const doc = (p, obj) => ({ update: { name: `${P}/${p}`, fields: enc(obj).mapValue.fields } });
 (async () => {
-  const acct = require("firebase-tools/lib/auth").getGlobalDefaultAccount();
+  const acct = ft("lib/auth").getGlobalDefaultAccount();
   if (!acct) throw new Error("請先執行 firebase login");
   await requireAuth({ user: acct.user, tokens: acct.tokens });
   const c = new Client({ urlPrefix: "https://firestore.googleapis.com", apiVersion: "v1", auth: true });

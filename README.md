@@ -21,13 +21,13 @@
 需要：一個 Google 帳號、[Node.js](https://nodejs.org/) 22、Firebase CLI（`npm install -g firebase-tools`）。
 
 1. **建 Firebase 專案**：到 [Firebase 主控台](https://console.firebase.google.com/) 新增專案，然後：
-   - Authentication → 登入方式 → 啟用 **Google**
-   - Firestore Database → 建立資料庫
+   - Authentication → 開始使用 → 登入方式 → **Google** → 打開「啟用」，在「專案的支援電子郵件地址」選你的信箱 → 儲存
+   - Firestore Database → 建立資料庫：版本選 Standard，位置建議選 `asia-east1 (Taiwan)`（選了就不能改），規則選「以正式版模式啟動」（部署時會換成本 repo 的規則）
    - 只用卡片網站可以停在免費的 Spark 方案。要用 AI 雛形工具站（後端函式）就要升級為 Blaze 方案（用多少付多少）。
 2. **下載這個 repo**，在資料夾裡執行 `firebase login`，再把 `.firebaserc.example` 複製成 `.firebaserc`，填入你的專案 ID。
 3. **改設定檔**。有三個地方要一致，見下一節「設定檔」。
 4. **部署**：
-   - 只要卡片網站：`firebase deploy --only hosting,firestore:rules`
+   - 只要卡片網站：`firebase deploy --only hosting,firestore:rules`。部署時會出現兩行「Unable to find a valid endpoint for function」警告，是因為 AI 工具站的後端沒部署，不影響卡片網站；這時打開 AI 工具站會顯示「後台暫時連不上」。
    - 兩個都要：先設定 Gemini 金鑰（到 [Google AI Studio](https://aistudio.google.com/apikey) 申請），執行 `firebase functions:secrets:set GEMINI_API_KEY`，照提示貼上金鑰；然後在 `functions/` 執行 `npm install`，回到根目錄執行 `firebase deploy`。
 5. **匯入卡片網站的名單與作品卡片**（見「卡片網站的資料」）。
 
@@ -42,6 +42,8 @@
 | `public/proto/config.js` | AI 工具站前端：課程名稱、只收哪個學校網域、額外允許的帳號、AI 開放期限 |
 | `functions/config.js` | AI 工具站後端：管理員、網域、額外允許的帳號、AI 開放期限（**跟上一列一致**）、網址、每人額度、Gemini 模型、寄信設定 |
 
+改完設定要重新部署才會生效。網站已設定成每次都抓最新的網頁與程式，不會卡在瀏覽器的舊版本。
+
 ## 卡片網站的資料
 
 名單和作品卡片不是在網站上填的，是老師整理好一份 JSON 再匯入。格式參考 `tools/gallery-data/sample-data.json`（12 位虛構學生、3 組）：
@@ -55,7 +57,7 @@
 匯入（在 repo 根目錄）：
 
 ```bash
-NODE_PATH="$(npm root -g)" node tools/gallery-data/push.js 你的專案ID tools/gallery-data/sample-data.json
+node tools/gallery-data/push.js 你的專案ID tools/gallery-data/sample-data.json
 ```
 
 名單或卡片有更新就再跑一次。加上 `--reset-state` 會把上課進度歸零。

@@ -1,12 +1,42 @@
 {
-  "firestore": { "rules": "firestore.rules" },
-  "functions": { "source": "functions" },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "functions": {
+    "source": "functions"
+  },
   "hosting": {
     "public": "public",
-    "ignore": ["firebase.json", "**/.*"],
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
     "rewrites": [
-      { "source": "/api/creatproto-ai", "function": { "functionId": "creatProtoAI", "region": "asia-east1" } },
-      { "source": "/api/creatproto-core", "function": { "functionId": "creatProtoCore", "region": "asia-east1" } }
+      {
+        "source": "/api/creatproto-ai",
+        "function": {
+          "functionId": "creatProtoAI",
+          "region": "asia-east1"
+        }
+      },
+      {
+        "source": "/api/creatproto-core",
+        "function": {
+          "functionId": "creatProtoCore",
+          "region": "asia-east1"
+        }
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(html|js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
     ]
   }
 }
